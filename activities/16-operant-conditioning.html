@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shaping Station — Operant Conditioning Game</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    /* ── Character Stage ── */
+    .stage {
+      background: linear-gradient(180deg, #e8f0fe 0%, #c7d7fb 100%);
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 16px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .character-display {
+      font-size: 5rem;
+      line-height: 1;
+      transition: all .3s ease;
+      user-select: none;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,.15));
+    }
+
+    .pose-label {
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 10px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .warmth-indicator {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      font-size: .85rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 20px;
+      transition: all .3s;
+    }
+    .warmth-cold   { background: #e3f2fd; color: #1565c0; }
+    .warmth-cool   { background: #e8f5e9; color: #2e7d32; }
+    .warmth-warm   { background: #fff8e1; color: #e65100; }
+    .warmth-hot    { background: #ffebee; color: #b71c1c; animation: hotPulse .6s infinite; }
+    @keyframes hotPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(183,28,28,.4); } 50% { box-shadow: 0 0 0 8px rgba(183,28,28,0); } }
+
+    /* ── Reinforce Button ── */
+    .reinforce-wrap {
+      text-align: center;
+      margin: 14px 0;
+    }
+    #reinforce-btn {
+      font-size: 1.2rem;
+      padding: 14px 36px;
+      border-radius: 40px;
+      border: none;
+      background: var(--success);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all .15s;
+      box-shadow: 0 4px 14px rgba(39,174,96,.35);
+    }
+    #reinforce-btn:hover:not(:disabled) { transform: scale(1.04); box-shadow: 0 6px 20px rgba(39,174,96,.45); }
+    #reinforce-btn:active:not(:disabled) { transform: scale(.97); }
+    #reinforce-btn:disabled { background: #ccc; cursor: not-allowed; box-shadow: none; transform: none; }
+    #reinforce-btn.active-window { background: var(--success); animation: btnGlow .4s ease; }
+    @keyframes btnGlow { 0% { box-shadow: 0 0 0 0 rgba(39,174,96,.7); } 100% { box-shadow: 0 0 0 12px rgba(39,174,96,0); } }
+
+    /* ── Phase indicator ── */
+    .phase-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: .82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .phase-1-banner { background: #e8f5e9; color: #2e7d32; }
+    .phase-2-banner { background: #fff3e0; color: #e65100; }
+
+    /* ── Stats row ── */
+    .mini-stat-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+    }
+    .mini-stat {
+      flex: 1;
+      min-width: 80px;
+      background: var(--light-bg);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .mini-stat .v { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+    .mini-stat .l { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── Reinforcement flash ── */
+    .reinforce-flash {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--success);
+      pointer-events: none;
+      animation: flashAnim .6s ease forwards;
+      white-space: nowrap;
+    }
+    @keyframes flashAnim {
+      0%   { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%,-90%) scale(1.3); }
+    }
+
+    /* ── Results comparison ── */
+    .comparison-card {
+      border-radius: 10px;
+      padding: 18px;
+      flex: 1;
+      min-width: 140px;
+    }
+    .comparison-card h4 { font-size: .9rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .05em; }
+    .comparison-card .big-num { font-size: 2.4rem; font-weight: 800; }
+
+    .timeline-bar {
+      display: flex;
+      height: 32px;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 10px 0;
+      gap: 2px;
+    }
+    .timeline-segment {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .7rem;
+      font-weight: 800;
+      color: #fff;
+      transition: background .3s;
+    }
+    .seg-target  { background: var(--success); }
+    .seg-other   { background: #cbd5e1; }
+    .seg-reinf   { background: var(--warning); }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 16 of 31</div>
+  <h1>Shaping Station</h1>
+  <div class="category">Operant &amp; Classical Conditioning · Operant Conditioning Game</div>
+</div>
+
+<div class="container">
+
+  <!-- ═══════════ INTRO ═══════════ -->
+  <div id="phase-intro" class="phase active">
+    <div class="card">
+      <div class="instructions">
+        <p><strong>You are a trainer. Your subject is a robot.</strong></p>
+        <p>The robot randomly switches between 6 poses every 1.5 seconds. There is a <em>secret target pose</em> you are trying to shape the robot toward. You cannot tell the robot what to do — you can only click <strong>✓ Reinforce!</strong> when you want to reward a behavior.</p>
+        <p>Watch for the <strong>WARM / HOT</strong> indicator — it tells you how close the current pose is to the target. Use it to guide your reinforcements!</p>
+      </div>
+      <div style="background:#f0fdf4;border-radius:10px;padding:16px;margin:16px 0;border:1px solid #86efac;">
+        <p style="margin:0;font-weight:600;color:#15803d;">Trainer's Guide to Shaping:</p>
+        <ul style="margin:8px 0 0 20px;color:#166534;font-size:.9rem;line-height:1.8;">
+          <li>Reinforce behaviors that are <em>closer</em> to the target — even approximate ones</li>
+          <li>Ignore (don't reinforce) behaviors that move away from the target</li>
+          <li>The warmth meter shows how close you are — use it!</li>
+        </ul>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;">
+        <div style="padding:10px 14px;background:#f8f9ff;border-radius:8px;font-size:.9rem;"><strong>Phase 1</strong> (poses 1–10)<br><span style="color:var(--muted);">Continuous reinforcement</span></div>
+        <div style="padding:10px 14px;background:#fff8f0;border-radius:8px;font-size:.9rem;"><strong>Phase 2</strong> (poses 11–20)<br><span style="color:var(--muted);">Intermittent reinforcement</span></div>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="startGame()">Begin Training →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ GAME ═══════════ -->
+  <div id="phase-game" class="phase">
+
+    <div id="phase-banner" class="phase-banner phase-1-banner">
+      Phase 1 — Continuous Reinforcement &nbsp; (Poses <span id="phase-progress">1–10</span>)
+    </div>
+
+    <div class="mini-stat-row">
+      <div class="mini-stat">
+        <div class="v" id="stat-pose">1</div>
+        <div class="l">Pose #</div>
+      </div>
+      <div class="mini-stat">
+        <div class="v" id="stat-reinforcements">0</div>
+        <div class="l">Reinforcements</div>
+      </div>
+      <div class="mini-stat">
+        <div class="v" id="stat-target-seen">0</div>
+        <div class="l">Target Seen</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px;">
+      <div class="stage" id="stage">
+        <div class="warmth-indicator warmth-cold" id="warmth-indicator">❄️ Cold</div>
+        <div class="character-display" id="character-display">🤖</div>
+        <div class="pose-label" id="pose-label">Standing</div>
+      </div>
+
+      <div class="reinforce-wrap">
+        <button id="reinforce-btn" disabled onclick="reinforce()">✓ Reinforce!</button>
+        <p id="reinforce-hint" style="font-size:.8rem;color:var(--muted);margin-top:6px;">Wait for a pose change…</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ RESULTS ═══════════ -->
+  <div id="phase-results" class="phase">
+    <div class="card">
+      <h2>Training Complete!</h2>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:16px;">Here's how your shaping session went across both reinforcement phases.</p>
+
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin:16px 0;">
+        <div class="comparison-card" style="background:#e8f5e9;border:2px solid #a5d6a7;">
+          <h4 style="color:#2e7d32;">Phase 1 — Continuous</h4>
+          <div class="big-num" style="color:#2e7d32;" id="r-p1-target">—</div>
+          <p style="font-size:.82rem;color:#388e3c;margin:4px 0 0;">target poses appeared</p>
+          <div style="margin-top:8px;font-size:.82rem;color:#2e7d32;" id="r-p1-reinf"></div>
+        </div>
+        <div class="comparison-card" style="background:#fff3e0;border:2px solid #ffcc80;">
+          <h4 style="color:#e65100;">Phase 2 — Intermittent</h4>
+          <div class="big-num" style="color:#e65100;" id="r-p2-target">—</div>
+          <p style="font-size:.82rem;color:#f57c00;margin:4px 0 0;">target poses appeared</p>
+          <div style="margin-top:8px;font-size:.82rem;color:#e65100;" id="r-p2-reinf"></div>
+        </div>
+      </div>
+
+      <h3 style="margin:16px 0 8px;">Pose Timeline</h3>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:8px;">
+        <span style="background:var(--success);color:#fff;padding:2px 8px;border-radius:4px;font-size:.78rem;">Target</span> &nbsp;
+        <span style="background:var(--warning);color:#fff;padding:2px 8px;border-radius:4px;font-size:.78rem;">Reinforced</span> &nbsp;
+        <span style="background:#cbd5e1;color:#fff;padding:2px 8px;border-radius:4px;font-size:.78rem;">Other</span>
+      </p>
+      <div class="timeline-bar" id="timeline-bar"></div>
+      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:4px;">
+        <span>Pose 1</span><span>Phase 2 starts →</span><span>Pose 20</span>
+      </div>
+
+      <div id="results-analysis" style="margin-top:16px;"></div>
+    </div>
+
+    <div style="text-align:center;margin:20px 0;">
+      <button class="btn btn-outline" onclick="restartGame()" style="margin-right:10px;">Train Again</button>
+      <button class="btn btn-accent" onclick="revealConcept()">Reveal Concept</button>
+    </div>
+
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>Operant Conditioning &amp; Shaping</h3>
+      <p><strong>Shaping</strong> uses <em>successive approximations</em>: reinforcing behaviors that are progressively closer to the target behavior. <strong>Continuous reinforcement</strong> (Phase 1) builds the behavior faster. <strong>Intermittent reinforcement</strong> (Phase 2) makes it more resistant to extinction — which is why gambling is so addictive (variable ratio schedule). B.F. Skinner used shaping to teach pigeons to play ping-pong and guide missiles. The warmth/cold feedback you used mirrors real-world shaping: only behaviors closer to the target get reinforced.</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="15-classical-conditioning.html" class="btn btn-outline">← Activity 15</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 16 of 31</span>
+    <a href="17-observational-learning.html" class="btn btn-outline">Activity 17 →</a>
+  </div>
+
+</div>
+
+<script>
+  // ── Poses ──────────────────────────────────────────────────────────────
+  // Warmth is 0–3 distance from target (0 = target, 3 = cold)
+  const POSES = [
+    { id: 0, emoji: '🤖',     label: 'Standing still',  warmth: 3 },
+    { id: 1, emoji: '🏃',     label: 'Running',         warmth: 3 },
+    { id: 2, emoji: '🙇',     label: 'Bowing',          warmth: 2 },
+    { id: 3, emoji: '🙌',     label: 'Arms halfway up', warmth: 1 },
+    { id: 4, emoji: '💃',     label: 'Dancing',         warmth: 2 },
+    { id: 5, emoji: '🎉🤖🎉', label: 'TOUCHDOWN POSE',  warmth: 0 }, // TARGET
+  ];
+  const TARGET_ID = 5;
+
+  // ── State ──────────────────────────────────────────────────────────────
+  let currentPoseIdx = 0;
+  let poseCount = 0;           // 1-indexed poses elapsed
+  let reinforcements = 0;
+  let targetSeen = 0;
+  let canReinforce = false;
+  let poseInterval = null;
+  let intermittentSkip = false; // alternating skip for phase 2
+
+  // Tracking per pose
+  let poseHistory = [];        // [{poseId, reinforced, phase}]
+
+  // Probability weights — start neutral, shift based on reinforcements
+  let poseWeights = [1, 1, 1, 1, 1, 1];
+
+  // Phase 1 stats
+  let p1TargetCount = 0, p1ReinfCount = 0;
+  let p2TargetCount = 0, p2ReinfCount = 0;
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function weightedRandom(weights) {
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < weights.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return i;
+    }
+    return weights.length - 1;
+  }
+
+  function startGame() {
+    poseCount = 0; reinforcements = 0; targetSeen = 0;
+    poseWeights = [1, 1, 1, 1, 1, 1];
+    poseHistory = [];
+    p1TargetCount = 0; p1ReinfCount = 0; p2TargetCount = 0; p2ReinfCount = 0;
+    intermittentSkip = false;
+    showPhase('phase-game');
+    nextPose();
+  }
+
+  function nextPose() {
+    if (poseCount >= 20) { endGame(); return; }
+
+    poseCount++;
+    currentPoseIdx = weightedRandom(poseWeights);
+    const pose = POSES[currentPoseIdx];
+
+    document.getElementById('character-display').textContent = pose.emoji;
+    document.getElementById('pose-label').textContent = pose.label;
+    document.getElementById('stat-pose').textContent = poseCount;
+
+    if (pose.id === TARGET_ID) {
+      targetSeen++;
+      document.getElementById('stat-target-seen').textContent = targetSeen;
+      if (poseCount <= 10) p1TargetCount++; else p2TargetCount++;
+    }
+
+    // Update warmth indicator
+    const warmthLabels = ['🔥 HOT!', '🌡 Warm', '🌤 Cool', '❄️ Cold'];
+    const warmthClasses = ['warmth-hot', 'warmth-warm', 'warmth-cool', 'warmth-cold'];
+    const wi = document.getElementById('warmth-indicator');
+    wi.textContent = warmthLabels[pose.warmth];
+    wi.className = 'warmth-indicator ' + warmthClasses[pose.warmth];
+
+    // Phase banner
+    const isPhase2 = poseCount > 10;
+    const banner = document.getElementById('phase-banner');
+    if (isPhase2) {
+      banner.className = 'phase-banner phase-2-banner';
+      banner.innerHTML = 'Phase 2 — Intermittent Reinforcement &nbsp; (Poses <span id="phase-progress">11–20</span>)';
+    }
+
+    // Enable reinforce button briefly
+    canReinforce = true;
+    const btn = document.getElementById('reinforce-btn');
+    btn.disabled = false;
+    btn.classList.add('active-window');
+    document.getElementById('reinforce-hint').textContent = 'Click to reinforce this pose!';
+
+    // Disable after 1.2s
+    poseInterval = setTimeout(() => {
+      canReinforce = false;
+      btn.disabled = true;
+      btn.classList.remove('active-window');
+      document.getElementById('reinforce-hint').textContent = 'Wait for next pose…';
+
+      poseHistory.push({ poseId: currentPoseIdx, reinforced: false, phase: poseCount <= 10 ? 1 : 2 });
+
+      setTimeout(nextPose, 300);
+    }, 1200);
+  }
+
+  function reinforce() {
+    if (!canReinforce) return;
+    clearTimeout(poseInterval);
+    canReinforce = false;
+
+    const isPhase2 = poseCount > 10;
+    reinforcements++;
+    document.getElementById('stat-reinforcements').textContent = reinforcements;
+    if (poseCount <= 10) p1ReinfCount++; else p2ReinfCount++;
+
+    // Phase 2: intermittent — every other reinforcement skips the weight boost
+    let effectiveReinforcement = true;
+    if (isPhase2) {
+      intermittentSkip = !intermittentSkip;
+      if (intermittentSkip) effectiveReinforcement = false;
+    }
+
+    if (effectiveReinforcement) {
+      // Boost weight of reinforced pose, slightly boost neighbors
+      poseWeights[currentPoseIdx] = Math.min(poseWeights[currentPoseIdx] + 1.5, 8);
+      // Reduce weight of poses with warmth > current pose's warmth
+      for (let i = 0; i < POSES.length; i++) {
+        if (POSES[i].warmth > POSES[currentPoseIdx].warmth) {
+          poseWeights[i] = Math.max(poseWeights[i] - 0.3, 0.2);
+        }
+      }
+    }
+
+    // Flash feedback
+    const stage = document.getElementById('stage');
+    const flash = document.createElement('div');
+    flash.className = 'reinforce-flash';
+    flash.textContent = effectiveReinforcement ? '✓ Reinforced!' : '✓ (Skipped — intermittent)';
+    stage.appendChild(flash);
+    setTimeout(() => flash.remove(), 700);
+
+    poseHistory.push({ poseId: currentPoseIdx, reinforced: true, effectiveReinforcement, phase: isPhase2 ? 2 : 1 });
+
+    const btn = document.getElementById('reinforce-btn');
+    btn.disabled = true;
+    btn.classList.remove('active-window');
+    document.getElementById('reinforce-hint').textContent = 'Wait for next pose…';
+
+    setTimeout(nextPose, 400);
+  }
+
+  function endGame() {
+    showPhase('phase-results');
+
+    document.getElementById('r-p1-target').textContent = p1TargetCount;
+    document.getElementById('r-p1-reinf').textContent = `${p1ReinfCount} reinforcements given`;
+    document.getElementById('r-p2-target').textContent = p2TargetCount;
+    document.getElementById('r-p2-reinf').textContent = `${p2ReinfCount} reinforcements given`;
+
+    // Timeline
+    const bar = document.getElementById('timeline-bar');
+    bar.innerHTML = '';
+    poseHistory.forEach(h => {
+      const seg = document.createElement('div');
+      seg.className = 'timeline-segment';
+      if (h.poseId === TARGET_ID) { seg.classList.add('seg-target'); seg.textContent = '🎉'; }
+      else if (h.reinforced)      { seg.classList.add('seg-reinf');  seg.textContent = '✓'; }
+      else                        { seg.classList.add('seg-other');  seg.textContent = ''; }
+      bar.appendChild(seg);
+    });
+
+    // Analysis
+    const improvement = p2TargetCount - p1TargetCount;
+    let analysis = `<div class="alert alert-info">`;
+    if (improvement > 0) {
+      analysis += `<strong>Great shaping!</strong> Target behavior appeared ${improvement} more times in Phase 2 — your reinforcements shaped the robot's behavior toward the target!`;
+    } else if (improvement === 0) {
+      analysis += `<strong>Consistent shaping.</strong> Target appearance stayed the same across both phases. Try reinforcing poses that are "warmer" to build a stronger shaping gradient.`;
+    } else {
+      analysis += `<strong>Shaping challenge!</strong> The target appeared less in Phase 2. This is normal if you reinforced non-target behaviors — reinforcement strengthens whatever behavior it follows.`;
+    }
+    analysis += ` Total target sightings: <strong>${targetSeen}/20</strong>.</div>`;
+    analysis += `<p style="font-size:.88rem;color:var(--muted);margin-top:10px;">In Phase 2 (intermittent), only every other reinforcement had effect — simulating a variable ratio schedule, the most extinction-resistant schedule in operant conditioning.</p>`;
+    document.getElementById('results-analysis').innerHTML = analysis;
+  }
+
+  function restartGame() {
+    document.getElementById('concept-reveal').classList.remove('show');
+    startGame();
+  }
+
+  function revealConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    event.target.style.display = 'none';
+  }
+</script>
+</body>
+</html>

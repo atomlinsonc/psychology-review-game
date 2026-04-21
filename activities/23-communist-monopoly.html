@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Communist Monopoly — The Free Rider Problem</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 16px 0;
+    }
+    .board-cell {
+      background: #f8f9ff;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: .78rem;
+      position: relative;
+      min-height: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .board-cell.active-cell { border-color: var(--accent); background: #fff0f0; }
+    .board-cell .prop-name { font-weight: 700; font-size: .72rem; color: var(--primary); margin-bottom: 2px; }
+    .board-cell .prop-rent { font-size: .7rem; color: var(--muted); }
+    .board-cell .owner-tag {
+      font-size: .65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+      margin-top: 3px;
+    }
+    .pawn-row { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+    .pawn { font-size: 1rem; }
+
+    .player-track {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .player-card {
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .player-card.you { border-color: var(--primary); background: #eef2ff; }
+    .player-card .p-name { font-weight: 700; font-size: .95rem; color: var(--primary); }
+    .player-card .p-wealth { font-size: 1.6rem; font-weight: 800; color: var(--text); }
+    .player-card .p-die { font-size: .78rem; color: var(--muted); }
+    .player-card .wealth-bar-wrap { background: var(--border); border-radius: 99px; height: 8px; margin-top: 6px; overflow: hidden; }
+    .player-card .wealth-bar { height: 100%; border-radius: 99px; transition: width .5s; }
+
+    .pool-display {
+      background: linear-gradient(135deg, #fff9e6, #fff3cc);
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 14px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .pool-display .pool-val { font-size: 2rem; font-weight: 800; color: #856404; }
+    .pool-display .pool-lbl { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    .action-area {
+      background: var(--card-bg);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .action-area p { margin-bottom: 12px; }
+    .dice-display { font-size: 2.5rem; letter-spacing: .1em; margin: 8px 0; }
+
+    .log-box {
+      background: #1a1a2e;
+      color: #a8b2d8;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: monospace;
+      font-size: .82rem;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 12px;
+    }
+    .log-box .log-line { margin-bottom: 4px; }
+    .log-box .log-you { color: #79c0ff; }
+    .log-box .log-pool { color: #f0c040; }
+    .log-box .log-dist { color: #7ee787; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .result-card {
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      border: 2px solid var(--border);
+    }
+    .result-card.first { border-color: #f0c040; background: #fffbea; }
+    .result-card.you-card { border-color: var(--primary); background: #eef2ff; }
+    .result-card .r-name { font-size: .85rem; color: var(--muted); }
+    .result-card .r-wealth { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .result-card .r-die { font-size: .8rem; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 23 of 31</div>
+  <h1>Communist Monopoly — The Free Rider Problem</h1>
+  <div class="category">Economics &amp; Game Theory</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="instructions">
+      <p><strong>Communist Rules:</strong> All rent paid goes into a <em>community pool</em>, split equally among all 4 players at the end of each round.</p>
+      <p><strong>Extra Die:</strong> Before each of your turns, you may pay <strong>$500</strong> once to permanently roll 2 dice instead of 1 — moving faster and collecting more rent for the pool.</p>
+      <p>Each player starts with <strong>$1,500</strong>. Simulate <strong>15 rounds</strong>. Watch how the free rider strategy plays out.</p>
+    </div>
+  </div>
+
+  <!-- Setup phase -->
+  <div id="setup-phase" class="card">
+    <h2>Board Setup</h2>
+    <p style="color:var(--muted);font-size:.9rem;">Properties are distributed randomly. Each player owns 2–3 properties. Rent flows into the community pool regardless of who pays it.</p>
+    <div class="board-grid" id="board-grid"></div>
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn btn-primary btn-lg" onclick="startGame()">Start Simulation</button>
+    </div>
+  </div>
+
+  <!-- Game phase (hidden initially) -->
+  <div id="game-phase" style="display:none;">
+
+    <div class="pool-display">
+      <div class="pool-lbl">Community Pool (splits at round end)</div>
+      <div class="pool-val" id="pool-display">$0</div>
+    </div>
+
+    <div class="player-track" id="player-track"></div>
+
+    <div class="action-area" id="action-area">
+      <p id="action-msg">Your turn! Would you like to purchase the Extra Die for $500?</p>
+      <div id="action-buttons"></div>
+      <div class="dice-display" id="dice-display"></div>
+    </div>
+
+    <div id="board-grid-game" class="board-grid"></div>
+
+    <div class="log-box" id="log-box"></div>
+  </div>
+
+  <!-- Results phase (hidden initially) -->
+  <div id="results-phase" style="display:none;" class="card">
+    <h2>Final Results — After 15 Rounds</h2>
+    <div class="results-grid" id="results-grid"></div>
+    <div class="alert alert-info" id="free-rider-analysis" style="margin-top:8px;"></div>
+
+    <button class="btn btn-primary" style="margin-top:16px;" onclick="showReveal()">Reveal the Psychology Concept</button>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>The Free Rider Problem</h3>
+    <p>When everyone benefits from a shared resource regardless of contribution, rational individuals have incentive to "free ride" — taking the benefit without paying the cost. In Communist Monopoly, investing in extra dice benefits everyone (more rent flows into the pool) but the cost falls only on the buyer. The free rider captures the benefit without the cost. This is why public goods (roads, parks, national defense) are underprovided by private markets and require taxation.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a class="btn btn-outline" href="../activities/22-mcgurk.html">← Prev</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 23 of 31</span>
+    <a class="btn btn-primary" href="24-public-goods.html">Next →</a>
+  </div>
+</div>
+
+<script>
+const PROPERTIES = [
+  { name: "Baltic Ave",   rent: 50  },
+  { name: "Oriental Ave", rent: 75  },
+  { name: "Vermont Ave",  rent: 75  },
+  { name: "Connecticut", rent: 100 },
+  { name: "St. Charles", rent: 125 },
+  { name: "States Ave",  rent: 100 },
+  { name: "Virginia Ave",rent: 125 },
+  { name: "St. James",   rent: 150 },
+  { name: "Tennessee",   rent: 150 },
+  { name: "New York Ave",rent: 200 },
+];
+
+const PLAYER_NAMES = ["You", "Alex", "Jordan", "Sam"];
+const PLAYER_COLORS = ["#2c3e6b","#e84545","#27ae60","#f39c12"];
+const PLAYER_PAWNS = ["🟦","🔴","🟩","🟡"];
+
+let state = {};
+
+function initState() {
+  // Shuffle and assign properties
+  const indices = [0,1,2,3,4,5,6,7,8,9];
+  shuffle(indices);
+  const owners = new Array(10).fill(null);
+  // Player 0,1,2 get 3 props each; player 3 gets 1 (10 total — adjust: 3+3+2+2=10)
+  const dist = [3,3,2,2];
+  let idx = 0;
+  for (let p = 0; p < 4; p++) {
+    for (let i = 0; i < dist[p]; i++) {
+      owners[indices[idx++]] = p;
+    }
+  }
+
+  state = {
+    round: 0,
+    turn: 0, // whose turn (0-3)
+    subPhase: 'ask-die', // 'ask-die', 'rolling', 'ai-turns', 'end-round'
+    players: PLAYER_NAMES.map((name, i) => ({
+      name, wealth: 1500, pos: 0, hasExtraDie: false,
+      color: PLAYER_COLORS[i], pawn: PLAYER_PAWNS[i]
+    })),
+    owners,
+    pool: 0,
+    log: [],
+    gameOver: false,
+    currentPlayerIdx: 0,
+    aiTurnIdx: 0,
+  };
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function rollDie(sides = 6) {
+  return Math.floor(Math.random() * sides) + 1;
+}
+
+function dieFace(n) {
+  return ['⚀','⚁','⚂','⚃','⚄','⚅'][n - 1] || n;
+}
+
+function addLog(msg, cls = '') {
+  state.log.push({ msg, cls });
+  renderLog();
+}
+
+function renderLog() {
+  const box = document.getElementById('log-box');
+  if (!box) return;
+  box.innerHTML = state.log.slice(-40).map(l =>
+    `<div class="log-line ${l.cls ? 'log-'+l.cls : ''}">${l.msg}</div>`
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderBoard(gridId) {
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = PROPERTIES.map((prop, i) => {
+    const owner = state.owners ? state.owners[i] : null;
+    const ownerPlayer = owner !== null ? state.players[owner] : null;
+    const pawnsHere = state.players
+      ? state.players.filter(p => p.pos === i).map(p => `<span class="pawn">${p.pawn}</span>`).join('')
+      : '';
+    return `<div class="board-cell${state.players && state.players.some(p => p.pos === i) ? ' active-cell' : ''}">
+      <div class="prop-name">${prop.name}</div>
+      <div class="prop-rent">Rent: $${prop.rent}</div>
+      ${ownerPlayer ? `<div class="owner-tag" style="background:${ownerPlayer.color}20;color:${ownerPlayer.color}">${ownerPlayer.pawn} ${ownerPlayer.name}</div>` : ''}
+      <div class="pawn-row">${pawnsHere}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPlayerTrack() {
+  const track = document.getElementById('player-track');
+  if (!track) return;
+  const maxWealth = Math.max(...state.players.map(p => p.wealth), 1);
+  track.innerHTML = state.players.map((p, i) => `
+    <div class="player-card${i === 0 ? ' you' : ''}">
+      <div class="p-name">${p.pawn} ${p.name}${i === 0 ? ' (You)' : ''}</div>
+      <div class="p-wealth">$${p.wealth.toLocaleString()}</div>
+      <div class="p-die">${p.hasExtraDie ? '🎲🎲 Has extra die' : '🎲 Single die'}</div>
+      <div class="wealth-bar-wrap">
+        <div class="wealth-bar" style="width:${Math.max(5, (p.wealth/maxWealth)*100)}%;background:${p.color}"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderPool() {
+  const el = document.getElementById('pool-display');
+  if (el) el.textContent = '$' + state.pool.toLocaleString();
+}
+
+// ── Setup board preview ──
+function renderSetupBoard() {
+  initState();
+  renderBoard('board-grid');
+}
+
+// ── Start game ──
+function startGame() {
+  document.getElementById('setup-phase').style.display = 'none';
+  document.getElementById('game-phase').style.display = 'block';
+  renderPlayerTrack();
+  renderPool();
+  renderBoard('board-grid-game');
+  state.round = 0;
+  state.currentPlayerIdx = 0;
+  startPlayerTurn();
+}
+
+function startPlayerTurn() {
+  if (state.round >= 15) {
+    endGame();
+    return;
+  }
+  // It's the human's turn (player 0)
+  const p = state.players[0];
+  const msg = document.getElementById('action-msg');
+  const btns = document.getElementById('action-buttons');
+  const dice = document.getElementById('dice-display');
+  dice.textContent = '';
+
+  if (!p.hasExtraDie) {
+    msg.textContent = `Round ${state.round + 1} — Your turn! Pay $500 for a permanent extra die?`;
+    btns.innerHTML = `
+      <button class="btn btn-accent" onclick="buyDie()">Buy Extra Die ($500)</button>
+      <button class="btn btn-outline" style="margin-left:10px;" onclick="skipDie()">No thanks — Roll 1 die</button>
+    `;
+  } else {
+    msg.textContent = `Round ${state.round + 1} — Your turn! You have 🎲🎲 two dice.`;
+    btns.innerHTML = `<button class="btn btn-primary" onclick="doRoll(false)">Roll Dice</button>`;
+  }
+}
+
+function buyDie() {
+  const p = state.players[0];
+  if (p.wealth < 500) {
+    alert("You can't afford the extra die!");
+    return;
+  }
+  p.wealth -= 500;
+  p.hasExtraDie = true;
+  addLog(`You bought the extra die for $500.`, 'you');
+  renderPlayerTrack();
+  doRoll(false);
+}
+
+function skipDie() {
+  doRoll(false);
+}
+
+function doRoll(isAI, playerIdx = 0, callback = null) {
+  const p = state.players[playerIdx];
+  const d1 = rollDie();
+  const d2 = p.hasExtraDie ? rollDie() : 0;
+  const total = d1 + (d2 || 0);
+
+  if (!isAI) {
+    document.getElementById('action-buttons').innerHTML = '';
+    document.getElementById('dice-display').textContent =
+      dieFace(d1) + (p.hasExtraDie ? ' ' + dieFace(d2) : '') + ` = ${total}`;
+  }
+
+  const newPos = (p.pos + total) % 10;
+  p.pos = newPos;
+  const prop = PROPERTIES[newPos];
+  const ownerIdx = state.owners[newPos];
+
+  if (ownerIdx !== null && ownerIdx !== playerIdx) {
+    const owner = state.players[ownerIdx];
+    const rent = prop.rent;
+    const actualRent = Math.min(rent, p.wealth);
+    p.wealth -= actualRent;
+    state.pool += actualRent;
+    const logMsg = `${p.pawn} ${p.name} landed on ${prop.name} (${owner.pawn} ${owner.name}'s), paid $${actualRent} to pool.`;
+    addLog(logMsg, isAI ? '' : 'you');
+  } else if (ownerIdx === null) {
+    addLog(`${p.pawn} ${p.name} landed on ${prop.name} (unowned).`);
+  } else {
+    addLog(`${p.pawn} ${p.name} landed on their own property.`);
+  }
+
+  renderBoard('board-grid-game');
+  renderPool();
+  renderPlayerTrack();
+
+  if (!isAI) {
+    // Proceed to AI turns
+    document.getElementById('action-msg').textContent = 'AI players taking their turns...';
+    setTimeout(() => runAITurns(0), 500);
+  } else if (callback) {
+    callback();
+  }
+}
+
+function runAITurns(aiIdx) {
+  // AI players: 1, 2, 3
+  if (aiIdx >= 3) {
+    // All AI done — end round
+    distributePool();
+    return;
+  }
+  const playerIdx = aiIdx + 1;
+  const p = state.players[playerIdx];
+
+  // AI decision: buy die with 30% chance (if they don't have it)
+  if (!p.hasExtraDie && Math.random() < 0.30 && p.wealth >= 500) {
+    p.wealth -= 500;
+    p.hasExtraDie = true;
+    addLog(`${p.pawn} ${p.name} bought the extra die.`);
+    renderPlayerTrack();
+  }
+
+  setTimeout(() => {
+    doRoll(true, playerIdx, () => {
+      setTimeout(() => runAITurns(aiIdx + 1), 400);
+    });
+  }, 400);
+}
+
+function distributePool() {
+  const share = Math.floor(state.pool / 4);
+  const remainder = state.pool - (share * 4);
+  addLog(`--- Round ${state.round + 1} end: Pool $${state.pool} → each player gets $${share} ---`, 'dist');
+  state.players.forEach(p => { p.wealth += share; });
+  state.players[0].wealth += remainder; // remainder to player 0
+  state.pool = 0;
+  state.round++;
+  renderPool();
+  renderPlayerTrack();
+
+  if (state.round >= 15) {
+    document.getElementById('action-msg').textContent = 'Simulation complete! See results below.';
+    document.getElementById('action-buttons').innerHTML =
+      `<button class="btn btn-primary" onclick="showResults()">View Final Results</button>`;
+    document.getElementById('dice-display').textContent = '';
+  } else {
+    document.getElementById('action-msg').textContent = `Round ${state.round} complete. Ready for round ${state.round + 1}.`;
+    document.getElementById('action-buttons').innerHTML =
+      `<button class="btn btn-primary" onclick="startPlayerTurn()">Next Round</button>`;
+    document.getElementById('dice-display').textContent = '';
+  }
+}
+
+function showResults() {
+  document.getElementById('game-phase').style.display = 'none';
+  const resultsPhase = document.getElementById('results-phase');
+  resultsPhase.style.display = 'block';
+
+  const sorted = [...state.players].sort((a, b) => b.wealth - a.wealth);
+  const grid = document.getElementById('results-grid');
+  grid.innerHTML = sorted.map((p, rank) => {
+    const origIdx = state.players.indexOf(p);
+    const isFirst = rank === 0;
+    const isYou = origIdx === 0;
+    return `<div class="result-card${isFirst ? ' first' : ''}${isYou ? ' you-card' : ''}">
+      <div class="r-name">${rank === 0 ? '🏆 ' : ''}${p.pawn} ${p.name}${isYou ? ' (You)' : ''}</div>
+      <div class="r-wealth">$${p.wealth.toLocaleString()}</div>
+      <div class="r-die">${p.hasExtraDie ? '🎲🎲 Bought extra die' : '🎲 Free rode (no extra die)'}</div>
+    </div>`;
+  }).join('');
+
+  const dieOwners = state.players.filter(p => p.hasExtraDie).map(p => p.name);
+  const freeRiders = state.players.filter(p => !p.hasExtraDie).map(p => p.name);
+  const analysis = document.getElementById('free-rider-analysis');
+  analysis.innerHTML = `<strong>Die investors:</strong> ${dieOwners.length > 0 ? dieOwners.join(', ') : 'None'}<br>
+    <strong>Free riders (no extra die):</strong> ${freeRiders.length > 0 ? freeRiders.join(', ') : 'None'}<br>
+    <strong>Key insight:</strong> Investing in the extra die costs $500 but moves you faster — generating more rent for <em>everyone</em> in the pool. Free riders benefit without paying the cost.`;
+}
+
+function showReveal() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Initialize board preview on load
+renderSetupBoard();
+</script>
+</body>
+</html>

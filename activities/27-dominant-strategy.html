@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why Cheating Is the Dominant Strategy in One-Shot Games</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .matrix-wrap { overflow-x: auto; margin: 16px 0; }
+    .pd-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 340px;
+    }
+    .pd-matrix th {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: .88rem;
+    }
+    .pd-matrix th.corner { background: #1a2748; }
+    .pd-matrix td {
+      padding: 16px;
+      text-align: center;
+      border: 2px solid var(--border);
+      font-size: .95rem;
+    }
+    .pd-matrix td.row-label {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: .85rem;
+    }
+    .cell-both-coop { background: #eafaf1; }
+    .cell-you-defect { background: #fff0e6; }
+    .cell-they-defect { background: #fff0f0; }
+    .cell-both-defect { background: #f5f5f5; }
+    .cell-payoff { font-weight: 800; font-size: 1.05rem; }
+    .cell-you  { color: var(--primary); }
+    .cell-them { color: var(--muted); font-size: .85rem; }
+
+    .step-card {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      transition: border-color .2s;
+    }
+    .step-card.active { border-color: var(--primary); }
+    .step-card h3 { font-size: 1rem; color: var(--primary); margin-bottom: 10px; }
+    .step-num {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 28px;
+      font-weight: 800;
+      font-size: .85rem;
+      margin-right: 8px;
+    }
+
+    .ev-comparison {
+      display: flex;
+      gap: 12px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+    .ev-cell {
+      flex: 1;
+      min-width: 130px;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      border: 2px solid var(--border);
+    }
+    .ev-cell .ec-label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+    .ev-cell .ec-val   { font-size: 1.5rem; font-weight: 800; }
+    .ev-cell .ec-calc  { font-size: .78rem; color: var(--muted); margin-top: 4px; font-family: monospace; }
+    .ev-cell.winner { border-color: var(--accent); background: #fff0e6; }
+    .ev-cell.winner .ec-val { color: var(--accent); }
+    .ev-cell.loser  { border-color: var(--border); background: var(--light-bg); }
+    .ev-cell.loser  .ec-val { color: var(--muted); }
+
+    .verdict-box {
+      background: #fff0e6;
+      border: 2px solid #e8956d;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-weight: 700;
+      color: #c0440a;
+      font-size: .95rem;
+      display: none;
+    }
+
+    /* Interactive slider */
+    .live-calc-wrap {
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin: 16px 0;
+    }
+    .live-calc-wrap h3 { margin-bottom: 12px; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .prob-display {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 8px 0;
+    }
+    .live-ev-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .live-ev-box {
+      flex: 1;
+      min-width: 130px;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      border: 2px solid var(--border);
+      transition: all .3s;
+    }
+    .live-ev-box .leb-label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+    .live-ev-box .leb-val   { font-size: 1.5rem; font-weight: 800; transition: color .3s; }
+    .live-ev-box .leb-calc  { font-size: .78rem; color: var(--muted); margin-top: 4px; font-family: monospace; }
+    .live-ev-box.dominant { border-color: var(--accent); background: #fff0e6; }
+    .live-ev-box.dominant .leb-val { color: var(--accent); }
+    .live-ev-box.not-dominant { border-color: var(--border); background: var(--light-bg); }
+    .live-ev-box.not-dominant .leb-val { color: var(--muted); }
+
+    .crossover-note {
+      text-align: center;
+      font-size: .85rem;
+      color: var(--muted);
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* Repeated game section */
+    .repeated-game-box {
+      background: #eafaf1;
+      border: 2px solid var(--success);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-top: 16px;
+    }
+    .repeated-game-box h3 { color: #155724; margin-bottom: 10px; }
+    .tft-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 0;
+      border-bottom: 1px solid #c3e6cb;
+    }
+    .tft-step:last-child { border-bottom: none; }
+    .tft-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .tft-text { font-size: .9rem; color: var(--text); }
+
+    .btn-step { margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 27 of 31</div>
+  <h1>Why Cheating Is the Dominant Strategy in One-Shot Games</h1>
+  <div class="category">Economics &amp; Game Theory</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="instructions">
+      <p>You and a stranger each receive $10. You simultaneously decide: <strong>COOPERATE</strong> or <strong>DEFECT</strong>. Work through each step to discover why defecting is mathematically dominant — and when that logic breaks down.</p>
+    </div>
+  </div>
+
+  <!-- Payoff Matrix -->
+  <div class="card">
+    <h2>The Payoff Matrix</h2>
+    <p style="color:var(--muted);font-size:.9rem;">Each cell shows <strong style="color:var(--primary);">your payoff</strong> / <span style="color:var(--muted);">their payoff</span></p>
+    <div class="matrix-wrap">
+      <table class="pd-matrix">
+        <thead>
+          <tr>
+            <th class="corner">You ↓ / Them →</th>
+            <th>They COOPERATE</th>
+            <th>They DEFECT</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="row-label">You COOPERATE</td>
+            <td class="cell-both-coop">
+              <div class="cell-payoff cell-you">+$6</div>
+              <div class="cell-them">/ +$6</div>
+            </td>
+            <td class="cell-they-defect">
+              <div class="cell-payoff cell-you" style="color:var(--accent);">−$2</div>
+              <div class="cell-them">/ +$10</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="row-label">You DEFECT</td>
+            <td class="cell-you-defect">
+              <div class="cell-payoff cell-you" style="color:#c0440a;">+$10</div>
+              <div class="cell-them">/ −$2</div>
+            </td>
+            <td class="cell-both-defect">
+              <div class="cell-payoff cell-you" style="color:var(--muted);">$0</div>
+              <div class="cell-them">/ $0</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:.82rem;color:var(--muted);margin-top:8px;">Both cooperate: both earn +$6. One defects while other cooperates: defector gets +$10, cooperator gets −$2. Both defect: both get $0.</p>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="step-card active" id="step1">
+    <h3><span class="step-num">1</span> Assume 50/50 — opponent cooperates or defects with equal probability</h3>
+    <p style="color:var(--muted);font-size:.9rem;">Calculate the Expected Value of each strategy if you assume your opponent is equally likely to cooperate or defect.</p>
+
+    <div class="ev-comparison">
+      <div class="ev-cell loser" id="s1-coop-box">
+        <div class="ec-label">EV(Cooperate)</div>
+        <div class="ec-val" id="s1-coop-val">?</div>
+        <div class="ec-calc" id="s1-coop-calc">Click to calculate</div>
+      </div>
+      <div class="ev-cell loser" id="s1-defect-box">
+        <div class="ec-label">EV(Defect)</div>
+        <div class="ec-val" id="s1-defect-val">?</div>
+        <div class="ec-calc" id="s1-defect-calc">Click to calculate</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-step" onclick="revealStep1()">Calculate Step 1</button>
+    <div class="verdict-box" id="s1-verdict" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step-card" id="step2" style="opacity:.5;">
+    <h3><span class="step-num">2</span> What if your opponent <em>always</em> cooperates? (100%)</h3>
+    <div class="ev-comparison">
+      <div class="ev-cell loser" id="s2-coop-box">
+        <div class="ec-label">EV(Cooperate)</div>
+        <div class="ec-val" id="s2-coop-val">?</div>
+        <div class="ec-calc" id="s2-coop-calc"></div>
+      </div>
+      <div class="ev-cell loser" id="s2-defect-box">
+        <div class="ec-label">EV(Defect)</div>
+        <div class="ec-val" id="s2-defect-val">?</div>
+        <div class="ec-calc" id="s2-defect-calc"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-step" id="step2-btn" onclick="revealStep2()" disabled>Calculate Step 2</button>
+    <div class="verdict-box" id="s2-verdict" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step-card" id="step3" style="opacity:.5;">
+    <h3><span class="step-num">3</span> What if your opponent <em>always</em> defects? (0% cooperate)</h3>
+    <div class="ev-comparison">
+      <div class="ev-cell loser" id="s3-coop-box">
+        <div class="ec-label">EV(Cooperate)</div>
+        <div class="ec-val" id="s3-coop-val">?</div>
+        <div class="ec-calc" id="s3-coop-calc"></div>
+      </div>
+      <div class="ev-cell loser" id="s3-defect-box">
+        <div class="ec-label">EV(Defect)</div>
+        <div class="ec-val" id="s3-defect-val">?</div>
+        <div class="ec-calc" id="s3-defect-calc"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-step" id="step3-btn" onclick="revealStep3()" disabled>Calculate Step 3</button>
+    <div class="verdict-box" id="s3-verdict" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Step 4: Interactive slider -->
+  <div class="step-card" id="step4" style="opacity:.5;">
+    <h3><span class="step-num">4</span> Interactive — Set any cooperation probability</h3>
+    <div class="live-calc-wrap">
+      <h3>Probability opponent cooperates:</h3>
+      <div class="prob-display" id="prob-display">50%</div>
+      <input type="range" id="prob-slider" min="0" max="100" value="50" oninput="updateLiveCalc()" disabled />
+      <div class="live-ev-row">
+        <div class="live-ev-box not-dominant" id="live-coop-box">
+          <div class="leb-label">EV(Cooperate)</div>
+          <div class="leb-val" id="live-coop-val">+$2.00</div>
+          <div class="leb-calc" id="live-coop-calc">0.5×6 + 0.5×(−2) = 2</div>
+        </div>
+        <div class="live-ev-box dominant" id="live-defect-box">
+          <div class="leb-label">EV(Defect)</div>
+          <div class="leb-val" id="live-defect-val">+$5.00</div>
+          <div class="leb-calc" id="live-defect-calc">0.5×10 + 0.5×0 = 5</div>
+        </div>
+      </div>
+      <div class="crossover-note" id="crossover-note">Defect is the dominant strategy regardless of probability — there is no crossover point with standard PD payoffs.</div>
+    </div>
+    <button class="btn btn-primary" id="step4-btn" onclick="unlockStep4()" disabled>Unlock Interactive Slider</button>
+  </div>
+
+  <!-- Step 5: Repeated games -->
+  <div class="step-card" id="step5" style="opacity:.5;">
+    <h3><span class="step-num">5</span> But what if you play 100 rounds with the <em>same</em> person?</h3>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;">Does the dominant strategy change in a <em>repeated</em> game?</p>
+    <button class="btn btn-primary" id="step5-btn" onclick="revealStep5()" disabled>Reveal Answer</button>
+
+    <div id="step5-content" style="display:none;">
+      <div class="repeated-game-box">
+        <h3>Yes — Repeated Games Change Everything</h3>
+        <div class="tft-step">
+          <div class="tft-icon">🔮</div>
+          <div class="tft-text"><strong>Shadow of the Future:</strong> If you'll play again, defecting today triggers retaliation tomorrow. The short-term gain from defecting is outweighed by long-run punishment.</div>
+        </div>
+        <div class="tft-step">
+          <div class="tft-icon">🤝</div>
+          <div class="tft-text"><strong>Tit-for-Tat (TfT):</strong> Cooperate on round 1. Then exactly copy your opponent's last move. In Axelrod's famous tournament, TfT beat all pure-defection strategies over 200 rounds.</div>
+        </div>
+        <div class="tft-step">
+          <div class="tft-icon">🏆</div>
+          <div class="tft-text"><strong>Why TfT wins:</strong> It's nice (starts cooperative), retaliatory (punishes defection), forgiving (returns to cooperation if opponent cooperates), and clear (opponent understands the rule immediately).</div>
+        </div>
+        <div class="tft-step">
+          <div class="tft-icon">🌍</div>
+          <div class="tft-text"><strong>Real-world implication:</strong> Trust and reputation are valuable precisely because most interactions are repeated. Businesses, friendships, and nations cooperate because the shadow of future interaction changes the math.</div>
+        </div>
+      </div>
+
+      <div class="alert alert-success" style="margin-top:12px;">
+        <strong>Key insight:</strong> One-shot game → Defect dominates. Repeated game → Cooperation can emerge. The difference is whether future interactions are possible and whether both players know it.
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="showReveal()">Reveal the Psychology Concept</button>
+    </div>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Dominant Strategy in One-Shot Games</h3>
+    <p>A dominant strategy produces the best outcome regardless of what the opponent does — defecting is dominant in a single Prisoner's Dilemma. But this only holds in one-shot games. In repeated games, cooperation emerges because defection triggers retaliation. Axelrod's famous tournament found that "Tit for Tat" (cooperate first, then mirror opponent's last move) beats all pure-defection strategies over time. This explains why trust and reputation are valuable long-run assets.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a class="btn btn-outline" href="26-ultimatum-game.html">← Prev</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 27 of 31</span>
+    <a class="btn btn-primary" href="28-pot-odds.html">Next →</a>
+  </div>
+</div>
+
+<script>
+// Payoffs: cooperate vs cooperate = +6, cooperate vs defect = -2, defect vs cooperate = +10, defect vs defect = 0
+function calcEV(pCoop) {
+  const evCoop   = pCoop * 6   + (1 - pCoop) * (-2);
+  const evDefect = pCoop * 10  + (1 - pCoop) * 0;
+  return { evCoop, evDefect };
+}
+
+function revealStep1() {
+  const { evCoop, evDefect } = calcEV(0.5);
+  document.getElementById('s1-coop-val').textContent  = '+$' + evCoop.toFixed(2);
+  document.getElementById('s1-defect-val').textContent = '+$' + evDefect.toFixed(2);
+  document.getElementById('s1-coop-calc').textContent  = '0.5×6 + 0.5×(−2) = ' + evCoop;
+  document.getElementById('s1-defect-calc').textContent = '0.5×10 + 0.5×0 = ' + evDefect;
+
+  document.getElementById('s1-coop-box').className   = 'ev-cell loser';
+  document.getElementById('s1-defect-box').className = 'ev-cell winner';
+
+  const v = document.getElementById('s1-verdict');
+  v.style.display = 'block';
+  v.textContent = `EV(Defect) = $${evDefect} > EV(Cooperate) = $${evCoop} → Defect wins at 50/50.`;
+
+  document.querySelector('#step1 .btn-step').disabled = true;
+  unlockStep(2);
+}
+
+function revealStep2() {
+  const { evCoop, evDefect } = calcEV(1.0);
+  document.getElementById('s2-coop-val').textContent  = '+$' + evCoop.toFixed(2);
+  document.getElementById('s2-defect-val').textContent = '+$' + evDefect.toFixed(2);
+  document.getElementById('s2-coop-calc').textContent  = '1.0×6 + 0×(−2) = ' + evCoop;
+  document.getElementById('s2-defect-calc').textContent = '1.0×10 + 0×0 = ' + evDefect;
+
+  document.getElementById('s2-coop-box').className   = 'ev-cell loser';
+  document.getElementById('s2-defect-box').className = 'ev-cell winner';
+
+  const v = document.getElementById('s2-verdict');
+  v.style.display = 'block';
+  v.textContent = `Even if opponent ALWAYS cooperates: Defect ($${evDefect}) > Cooperate ($${evCoop}). Still defect!`;
+
+  document.getElementById('step2-btn').disabled = true;
+  unlockStep(3);
+}
+
+function revealStep3() {
+  const { evCoop, evDefect } = calcEV(0);
+  document.getElementById('s3-coop-val').textContent  = (evCoop < 0 ? '−$' : '+$') + Math.abs(evCoop).toFixed(2);
+  document.getElementById('s3-defect-val').textContent = '$' + evDefect.toFixed(2);
+  document.getElementById('s3-coop-calc').textContent  = '0×6 + 1×(−2) = ' + evCoop;
+  document.getElementById('s3-defect-calc').textContent = '0×10 + 1×0 = ' + evDefect;
+
+  document.getElementById('s3-coop-box').className   = 'ev-cell loser';
+  document.getElementById('s3-defect-box').className = 'ev-cell winner';
+
+  const v = document.getElementById('s3-verdict');
+  v.style.display = 'block';
+  v.textContent = `Even if opponent ALWAYS defects: Defect ($${evDefect}) > Cooperate ($${evCoop}). Defect at minimum breaks even.`;
+
+  document.getElementById('step3-btn').disabled = true;
+  unlockStep(4);
+}
+
+function unlockStep(n) {
+  const card = document.getElementById('step' + n);
+  card.style.opacity = '1';
+  const btn = document.getElementById('step' + n + '-btn');
+  if (btn) btn.disabled = false;
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function unlockStep4() {
+  document.getElementById('prob-slider').disabled = false;
+  document.getElementById('step4-btn').disabled = true;
+  document.getElementById('step4-btn').textContent = 'Slider Unlocked';
+  updateLiveCalc();
+  unlockStep(5);
+}
+
+function updateLiveCalc() {
+  const pCoop = parseInt(document.getElementById('prob-slider').value) / 100;
+  document.getElementById('prob-display').textContent = (pCoop * 100).toFixed(0) + '%';
+
+  const { evCoop, evDefect } = calcEV(pCoop);
+  const coopWins = evCoop > evDefect;
+
+  document.getElementById('live-coop-val').textContent  = (evCoop >= 0 ? '+$' : '−$') + Math.abs(evCoop).toFixed(2);
+  document.getElementById('live-defect-val').textContent = (evDefect >= 0 ? '+$' : '−$') + Math.abs(evDefect).toFixed(2);
+  document.getElementById('live-coop-calc').textContent  = `${(pCoop).toFixed(2)}×6 + ${(1-pCoop).toFixed(2)}×(−2) = ${evCoop.toFixed(2)}`;
+  document.getElementById('live-defect-calc').textContent = `${(pCoop).toFixed(2)}×10 + ${(1-pCoop).toFixed(2)}×0 = ${evDefect.toFixed(2)}`;
+
+  document.getElementById('live-coop-box').className   = 'live-ev-box ' + (coopWins ? 'dominant' : 'not-dominant');
+  document.getElementById('live-defect-box').className = 'live-ev-box ' + (!coopWins ? 'dominant' : 'not-dominant');
+
+  // With these payoffs, defect ALWAYS dominates — show that
+  document.getElementById('crossover-note').textContent =
+    coopWins
+      ? '⚠️ Cooperate has higher EV here — but notice: with standard PD payoffs, defect always wins.'
+      : 'Defect dominates at every probability level — there is no crossover point. This is the definition of a true dominant strategy.';
+}
+
+function revealStep5() {
+  document.getElementById('step5-content').style.display = 'block';
+  document.getElementById('step5-btn').disabled = true;
+  document.getElementById('step5').style.opacity = '1';
+}
+
+function showReveal() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Init live calc display
+updateLiveCalc();
+</script>
+</body>
+</html>

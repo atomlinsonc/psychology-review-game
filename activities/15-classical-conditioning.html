@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>"Sweet or Sour?" — Classical Conditioning Four-Corners Game</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .scenario-box {
+      background: #f8f9ff;
+      border-radius: 12px;
+      padding: 24px;
+      margin: 16px 0;
+      border: 2px solid var(--border);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+    .scenario-box strong { color: var(--primary); }
+    .scenario-box .target-element {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .four-corners {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .corner-btn {
+      padding: 20px 16px;
+      border-radius: 12px;
+      border: 3px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 800;
+      transition: all .18s;
+      text-align: center;
+      position: relative;
+    }
+    .corner-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+    .corner-btn:active { transform: scale(.97); }
+    .corner-btn .abbrev { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+    .corner-btn .hint {
+      font-size: .72rem;
+      font-weight: 400;
+      opacity: 0;
+      transition: opacity .2s;
+      display: block;
+      margin-top: 4px;
+    }
+    .corner-btn:hover .hint { opacity: 1; }
+
+    .btn-us { background: #fff3e0; border-color: #ff8a65; color: #bf360c; }
+    .btn-ur { background: #e8f5e9; border-color: #66bb6a; color: #1b5e20; }
+    .btn-cs { background: #e3f2fd; border-color: #42a5f5; color: #0d47a1; }
+    .btn-cr { background: #f3e5f5; border-color: #ba68c8; color: #4a148c; }
+
+    .corner-btn.correct-answer {
+      transform: scale(1.04);
+      box-shadow: 0 0 0 4px var(--success), 0 4px 20px rgba(39,174,96,.3);
+    }
+    .corner-btn.wrong-answer {
+      opacity: .5;
+      transform: scale(.97);
+    }
+    .corner-btn.reveal-correct {
+      box-shadow: 0 0 0 4px var(--success);
+      animation: correctPulse .4s ease;
+    }
+    @keyframes correctPulse {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.06); }
+      100% { transform: scale(1.04); }
+    }
+
+    .feedback-banner {
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 14px 0;
+      font-size: .95rem;
+    }
+    .feedback-banner.correct { background: #d4edda; border: 2px solid #c3e6cb; color: #155724; }
+    .feedback-banner.wrong   { background: #f8d7da; border: 2px solid #f5c6cb; color: #721c24; }
+    .feedback-banner .fb-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 6px; }
+
+    .score-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--light-bg);
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+    }
+    .score-bar .score-num { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+    .score-bar .score-label { font-size: .85rem; color: var(--muted); }
+
+    .round-counter {
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 8px;
+    }
+
+    .progress-pip-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+    .progress-pip {
+      width: 28px; height: 8px;
+      border-radius: 4px;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .progress-pip.correct { background: var(--success); }
+    .progress-pip.wrong   { background: var(--accent); }
+    .progress-pip.active  { background: var(--primary); }
+
+    .final-score-display {
+      text-align: center;
+      padding: 30px 20px;
+    }
+    .final-score-display .big { font-size: 4.5rem; font-weight: 800; color: var(--primary); }
+    .final-score-display .sub { font-size: 1rem; color: var(--muted); margin-bottom: 24px; }
+
+    .answer-log {
+      margin: 16px 0;
+    }
+    .log-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .88rem;
+    }
+    .log-row .log-icon { font-size: 1rem; flex-shrink: 0; margin-top: 2px; }
+    .log-row .log-text { color: var(--muted); line-height: 1.5; }
+    .log-row .log-answer { font-weight: 700; color: var(--primary); }
+
+    .next-btn-row { text-align: right; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 15 of 31</div>
+  <h1>"Sweet or Sour?" — Classical Conditioning</h1>
+  <div class="category">Operant &amp; Classical Conditioning · Four-Corners Game</div>
+</div>
+
+<div class="container">
+
+  <!-- INTRO -->
+  <div id="phase-intro" class="phase active">
+    <div class="card">
+      <div class="instructions">
+        <p><strong>How to Play</strong></p>
+        <p>Each round shows a classical conditioning scenario. One element in the scenario is highlighted. Your job: identify whether that element is the <strong>US</strong>, <strong>UR</strong>, <strong>CS</strong>, or <strong>CR</strong>.</p>
+        <p>Hover over each button to see a reminder definition before you click.</p>
+      </div>
+      <div class="four-corners" style="pointer-events:none;opacity:.8;margin-bottom:8px;">
+        <div class="corner-btn btn-us">
+          <span class="abbrev">US</span>Unconditioned Stimulus
+          <span class="hint" style="opacity:1;">Naturally triggers response — no learning needed</span>
+        </div>
+        <div class="corner-btn btn-ur">
+          <span class="abbrev">UR</span>Unconditioned Response
+          <span class="hint" style="opacity:1;">Automatic/natural response to the US</span>
+        </div>
+        <div class="corner-btn btn-cs">
+          <span class="abbrev">CS</span>Conditioned Stimulus
+          <span class="hint" style="opacity:1;">Neutral stimulus that learned to trigger response</span>
+        </div>
+        <div class="corner-btn btn-cr">
+          <span class="abbrev">CR</span>Conditioned Response
+          <span class="hint" style="opacity:1;">Learned response to the CS (similar to UR)</span>
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:.88rem;text-align:center;margin-bottom:20px;">10 rounds total · Immediate feedback after each answer</p>
+      <button class="btn btn-primary btn-lg" onclick="startGame()">Start — Round 1 →</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="phase-game" class="phase">
+    <!-- Score + progress -->
+    <div class="score-bar">
+      <div>
+        <div class="score-num"><span id="score-correct">0</span>/<span id="score-total">0</span></div>
+        <div class="score-label">Correct</div>
+      </div>
+      <div style="flex:1;">
+        <div class="progress-pip-row" id="pip-row"></div>
+      </div>
+      <div class="round-counter">Round <span id="round-num">1</span> of 10</div>
+    </div>
+
+    <div class="card" id="question-card">
+      <div class="scenario-box" id="scenario-text"></div>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:4px;">Identify the highlighted element:</p>
+      <div class="four-corners" id="answer-buttons">
+        <button class="corner-btn btn-us" onclick="submitAnswer('US')">
+          <span class="abbrev">US</span>Unconditioned Stimulus
+          <span class="hint">Naturally triggers response — no learning needed</span>
+        </button>
+        <button class="corner-btn btn-ur" onclick="submitAnswer('UR')">
+          <span class="abbrev">UR</span>Unconditioned Response
+          <span class="hint">Automatic/natural response to the US</span>
+        </button>
+        <button class="corner-btn btn-cs" onclick="submitAnswer('CS')">
+          <span class="abbrev">CS</span>Conditioned Stimulus
+          <span class="hint">Neutral stimulus that learned to trigger response</span>
+        </button>
+        <button class="corner-btn btn-cr" onclick="submitAnswer('CR')">
+          <span class="abbrev">CR</span>Conditioned Response
+          <span class="hint">Learned response to the CS (similar to UR)</span>
+        </button>
+      </div>
+      <div id="feedback-area" style="display:none;"></div>
+      <div class="next-btn-row" id="next-btn-row" style="display:none;">
+        <button class="btn btn-primary" onclick="nextRound()">Next Round →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="phase-results" class="phase">
+    <div class="card">
+      <div class="final-score-display">
+        <div class="big" id="final-score-num">—</div>
+        <div class="sub">out of 10 correct</div>
+        <p id="final-grade" style="font-size:1.1rem;font-weight:600;margin-bottom:20px;"></p>
+        <button class="btn btn-outline" onclick="restartGame()" style="margin-right:10px;">Play Again</button>
+        <button class="btn btn-accent" onclick="revealConcept()">Reveal Concept</button>
+      </div>
+      <div class="divider"></div>
+      <h3 style="margin-bottom:12px;">Answer Review</h3>
+      <div class="answer-log" id="answer-log"></div>
+    </div>
+
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>Classical Conditioning (Pavlov)</h3>
+      <p>Classical conditioning pairs a <strong>neutral stimulus (CS)</strong> with one that naturally produces a response <strong>(US)</strong>, until the CS alone triggers a similar response <strong>(CR)</strong>. The key insight: emotional responses, fears, preferences, and even physical reactions can be conditioned through repeated association — <em>without any conscious awareness or intent</em>. This explains phobias, taste aversions, brand loyalty, and much more.</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="../activities/14-stm-capacity.html" class="btn btn-outline">← Activity 14</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 15 of 31</span>
+    <a href="16-operant-conditioning.html" class="btn btn-outline">Activity 16 →</a>
+  </div>
+
+</div>
+
+<script>
+  const QUESTIONS = [
+    {
+      scenario: `Pavlov rings a bell before giving dogs food. The dogs salivate when they hear the bell.`,
+      target: `The <span class="target-element">bell</span>`,
+      answer: 'CS',
+      explanation: `The bell was originally neutral — it became a Conditioned Stimulus (CS) after repeated pairing with food. It now triggers salivation on its own.`
+    },
+    {
+      scenario: `Pavlov rings a bell before giving dogs food. The dogs salivate when they hear the bell.`,
+      target: `The <span class="target-element">food</span>`,
+      answer: 'US',
+      explanation: `Food naturally (without any learning) causes salivation. That makes it the Unconditioned Stimulus (US) — no conditioning required.`
+    },
+    {
+      scenario: `Pavlov rings a bell before giving dogs food. The dogs salivate when they hear the bell.`,
+      target: `Salivating <span class="target-element">to the bell</span>`,
+      answer: 'CR',
+      explanation: `Salivating in response to the bell is a learned response — it only happens because the bell was paired with food. That's the Conditioned Response (CR).`
+    },
+    {
+      scenario: `Pavlov rings a bell before giving dogs food. The dogs salivate when they hear the bell.`,
+      target: `Salivating <span class="target-element">to the food</span>`,
+      answer: 'UR',
+      explanation: `Salivating when food is present is automatic and unlearned — the Unconditioned Response (UR). No conditioning is needed to produce it.`
+    },
+    {
+      scenario: `A child is stung by a bee near a flower garden. Now the child cries when they see flowers.`,
+      target: `The <span class="target-element">bee sting</span>`,
+      answer: 'US',
+      explanation: `Pain from a bee sting naturally (unconditionally) causes crying. The sting is the Unconditioned Stimulus (US).`
+    },
+    {
+      scenario: `A child is stung by a bee near a flower garden. Now the child cries when they see flowers.`,
+      target: `The <span class="target-element">flowers</span>`,
+      answer: 'CS',
+      explanation: `Flowers were neutral until paired with the painful bee sting. Now they alone trigger crying — making them the Conditioned Stimulus (CS).`
+    },
+    {
+      scenario: `After food poisoning at a restaurant, Maria feels nauseous whenever she sees that restaurant's logo.`,
+      target: `Nausea from the <span class="target-element">logo</span>`,
+      answer: 'CR',
+      explanation: `Feeling sick at the sight of the logo is a learned (conditioned) response — it only occurs because the logo was associated with actual illness. That's the Conditioned Response (CR).`
+    },
+    {
+      scenario: `A person gets anxious every time they hear a dentist drill sound, even outside the dentist's office.`,
+      target: `The <span class="target-element">drill sound</span>`,
+      answer: 'CS',
+      explanation: `The drill sound was originally neutral. After repeated pairing with pain at the dentist, it alone now triggers anxiety — making it the Conditioned Stimulus (CS).`
+    },
+    {
+      scenario: `A dog begins wagging its tail when it hears its owner's car pull into the driveway.`,
+      target: `The <span class="target-element">car sound</span>`,
+      answer: 'CS',
+      explanation: `The car sound was originally meaningless to the dog. After repeated association with the owner's arrival (which naturally causes excitement), it became a Conditioned Stimulus (CS).`
+    },
+    {
+      scenario: `Every time a coach blows a whistle, athletes immediately sprint. Over time, the whistle alone causes sprinting even in a shopping mall.`,
+      target: `The <span class="target-element">sprint response to the whistle</span>`,
+      answer: 'CR',
+      explanation: `Sprinting in response to a whistle alone (outside the normal training context) is a learned, conditioned response — the Conditioned Response (CR).`
+    },
+  ];
+
+  const ANSWER_LABELS = { US: 'Unconditioned Stimulus', UR: 'Unconditioned Response', CS: 'Conditioned Stimulus', CR: 'Conditioned Response' };
+  const ANSWER_CLASS  = { US: 'btn-us', UR: 'btn-ur', CS: 'btn-cs', CR: 'btn-cr' };
+
+  let currentRound = 0;
+  let score = 0;
+  let log = [];
+  let answered = false;
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function buildPips() {
+    const row = document.getElementById('pip-row');
+    row.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const pip = document.createElement('div');
+      pip.className = 'progress-pip';
+      pip.id = 'pip-' + i;
+      if (i === currentRound) pip.classList.add('active');
+      row.appendChild(pip);
+    }
+  }
+
+  function startGame() {
+    currentRound = 0; score = 0; log = []; answered = false;
+    showPhase('phase-game');
+    buildPips();
+    loadRound();
+  }
+
+  function loadRound() {
+    answered = false;
+    const q = QUESTIONS[currentRound];
+    document.getElementById('round-num').textContent = currentRound + 1;
+    document.getElementById('score-correct').textContent = score;
+    document.getElementById('score-total').textContent = currentRound;
+
+    // Update pip
+    document.querySelectorAll('.progress-pip').forEach((p, i) => {
+      p.classList.remove('active');
+      if (i === currentRound) p.classList.add('active');
+    });
+
+    document.getElementById('scenario-text').innerHTML = `
+      <p style="margin-bottom:12px;">${q.scenario}</p>
+      <p style="margin:0;">Identify: &nbsp; ${q.target}</p>`;
+
+    // Reset buttons
+    const btns = document.querySelectorAll('.corner-btn');
+    btns.forEach(b => { b.classList.remove('correct-answer','wrong-answer','reveal-correct'); b.disabled = false; });
+
+    document.getElementById('feedback-area').style.display = 'none';
+    document.getElementById('next-btn-row').style.display = 'none';
+  }
+
+  function submitAnswer(choice) {
+    if (answered) return;
+    answered = true;
+
+    const q = QUESTIONS[currentRound];
+    const isCorrect = choice === q.answer;
+    if (isCorrect) score++;
+
+    log.push({ round: currentRound + 1, target: q.target, choice, correct: q.answer, isCorrect, explanation: q.explanation });
+
+    // Visual feedback on buttons
+    const btns = document.querySelectorAll('#answer-buttons .corner-btn');
+    btns.forEach(b => b.disabled = true);
+
+    const answerMap = { US: 0, UR: 1, CS: 2, CR: 3 };
+    if (isCorrect) {
+      btns[answerMap[choice]].classList.add('correct-answer');
+    } else {
+      btns[answerMap[choice]].classList.add('wrong-answer');
+      btns[answerMap[q.answer]].classList.add('reveal-correct');
+    }
+
+    // Pip update
+    const pip = document.getElementById('pip-' + currentRound);
+    if (pip) { pip.classList.remove('active'); pip.classList.add(isCorrect ? 'correct' : 'wrong'); }
+
+    // Feedback banner
+    const fb = document.getElementById('feedback-area');
+    fb.style.display = 'block';
+    fb.innerHTML = `
+      <div class="feedback-banner ${isCorrect ? 'correct' : 'wrong'}">
+        <div class="fb-title">${isCorrect ? '✓ Correct!' : '✗ Incorrect — The answer is ' + ANSWER_LABELS[q.answer]}</div>
+        <p style="margin:0;">${q.explanation}</p>
+      </div>`;
+
+    document.getElementById('score-correct').textContent = score;
+    document.getElementById('score-total').textContent = currentRound + 1;
+
+    // Next / finish button
+    const nextRow = document.getElementById('next-btn-row');
+    nextRow.style.display = 'block';
+    if (currentRound >= 9) {
+      nextRow.innerHTML = `<button class="btn btn-accent" onclick="showResults()">See Final Results →</button>`;
+    } else {
+      nextRow.innerHTML = `<button class="btn btn-primary" onclick="nextRound()">Next Round →</button>`;
+    }
+  }
+
+  function nextRound() {
+    currentRound++;
+    if (currentRound >= QUESTIONS.length) { showResults(); return; }
+    loadRound();
+  }
+
+  function showResults() {
+    showPhase('phase-results');
+    document.getElementById('final-score-num').textContent = `${score}/10`;
+
+    const grades = [
+      [10, '🏆 Perfect score! You have a strong command of classical conditioning terminology.'],
+      [8,  'Excellent work! You clearly understand the key distinctions between US/UR and CS/CR.'],
+      [6,  'Good effort! Review the difference between conditioned and unconditioned responses.'],
+      [4,  'Keep practicing! Focus on what makes a stimulus "conditioned" vs "unconditioned."'],
+      [0,  'This is tricky material — review the concept reveal and try again!'],
+    ];
+    const note = grades.find(([min]) => score >= min);
+    document.getElementById('final-grade').textContent = note ? note[1] : '';
+
+    const logEl = document.getElementById('answer-log');
+    logEl.innerHTML = log.map(l => `
+      <div class="log-row">
+        <span class="log-icon">${l.isCorrect ? '✅' : '❌'}</span>
+        <div class="log-text">
+          <strong>Round ${l.round}:</strong> ${l.target.replace(/<[^>]+>/g, '')} &nbsp;
+          <span class="log-answer">${l.isCorrect ? l.correct : `You: ${l.choice} · Correct: ${l.correct}`}</span><br>
+          <span style="font-size:.83rem;">${l.explanation}</span>
+        </div>
+      </div>`).join('');
+  }
+
+  function restartGame() {
+    document.getElementById('concept-reveal').classList.remove('show');
+    startGame();
+  }
+
+  function revealConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    event.target.style.display = 'none';
+  }
+</script>
+</body>
+</html>

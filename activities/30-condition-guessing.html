@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Psychology Condition Role-Play — Yes/No Guessing Game</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    /* Question bank */
+    .question-bank {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .q-btn {
+      background: #f0f3ff;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: .88rem;
+      color: var(--text);
+      transition: all .15s;
+    }
+    .q-btn:hover:not(:disabled) { border-color: var(--primary); background: #e4eaff; }
+    .q-btn:disabled { opacity: .4; cursor: default; }
+
+    /* Q&A log */
+    .qa-log {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0;
+      max-height: 340px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .qa-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #f5f7fa;
+      border: 1px solid var(--border);
+      font-size: .88rem;
+      gap: 12px;
+    }
+    .qa-question { flex: 1; color: var(--text); }
+    .qa-answer {
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 3px 12px;
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+    .qa-yes { background: #d4edda; color: #155724; }
+    .qa-no  { background: #f8d7da; color: #721c24; }
+
+    /* Remaining questions counter */
+    .q-counter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .q-counter .pips {
+      display: flex;
+      gap: 5px;
+    }
+    .pip {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .pip.used { background: var(--primary); }
+    .pip.last { background: var(--accent); }
+
+    /* Condition card reveal */
+    .condition-reveal-card {
+      border-radius: 14px;
+      padding: 28px 24px;
+      text-align: center;
+      margin: 16px 0;
+    }
+    .condition-reveal-card .condition-name {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .condition-reveal-card .condition-result {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .result-correct { color: var(--success); }
+    .result-wrong   { color: var(--accent); }
+
+    /* Condition info panel */
+    .condition-info {
+      background: #f0f3ff;
+      border: 2px solid #bbc8f5;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 12px 0;
+    }
+    .condition-info h3 {
+      color: var(--primary);
+      font-size: .95rem;
+      margin-bottom: 6px;
+    }
+    .condition-info p {
+      color: var(--text);
+      font-size: .88rem;
+      margin: 0;
+    }
+
+    /* Guess area */
+    .guess-area {
+      background: #fff9e6;
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 14px 0;
+    }
+    .guess-area h3 {
+      color: #856404;
+      margin-bottom: 10px;
+      font-size: .95rem;
+    }
+    .guess-area select {
+      margin-bottom: 10px;
+    }
+
+    /* Round progress dots */
+    .round-dots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+    .round-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .7rem;
+      font-weight: 800;
+      color: var(--muted);
+      transition: all .3s;
+    }
+    .round-dot.current { background: var(--primary); color: #fff; }
+    .round-dot.won  { background: var(--success); color: #fff; }
+    .round-dot.lost { background: var(--accent); color: #fff; }
+
+    /* Custom question input */
+    .custom-q-wrap {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .custom-q-wrap input { flex: 1; }
+
+    .section-toggle {
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--primary);
+      font-size: .88rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .question-bank-wrap { display: none; }
+    .question-bank-wrap.open { display: block; }
+
+    .reveal-correct { background: #eafaf1; border: 2px solid #a9dfbf; }
+    .reveal-wrong   { background: #fff0f0; border: 2px solid #f5c6cb; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 30 of 31</div>
+  <h1>Psychology Condition Role-Play</h1>
+  <div class="category">General Psychology Activities</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE: Intro -->
+  <div class="phase active" id="phase-intro">
+    <div class="instructions">
+      <p><strong>How to Play:</strong> A random psychological condition is secretly assigned. Ask YES/NO questions to identify it before your 10 questions run out. Then make your final guess!</p>
+      <p>Play 5 rounds and track your diagnostic accuracy. Think like a clinician — look for overlapping symptom patterns.</p>
+    </div>
+    <div class="card">
+      <h2>The 15 Conditions in Play</h2>
+      <div class="word-list" id="condition-list-preview"></div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <button class="btn btn-accent btn-lg" onclick="startGame()">Draw a Card &amp; Begin</button>
+    </div>
+  </div>
+
+  <!-- PHASE: Playing -->
+  <div class="phase" id="phase-play">
+    <div class="card">
+      <div class="q-counter">
+        <span id="questions-left-label">Questions remaining: 10</span>
+        <div class="pips" id="pips-row"></div>
+      </div>
+      <div class="round-dots" id="round-dots-play"></div>
+      <p style="text-align:center;font-size:.85rem;color:var(--muted);margin-bottom:4px;" id="round-label-play">Round 1 of 5</p>
+    </div>
+
+    <div class="card">
+      <h2>Your classmate has drawn a card.</h2>
+      <p>Ask YES/NO questions to identify their psychological condition. You have <strong id="ql-inline">10</strong> questions.</p>
+
+      <div class="qa-log" id="qa-log"></div>
+
+      <div id="ask-area">
+        <div class="section-toggle" onclick="toggleBank()" id="bank-toggle">
+          <span id="bank-arrow">&#9654;</span> Choose from preset questions
+        </div>
+        <div class="question-bank-wrap" id="question-bank-wrap">
+          <div class="question-bank" id="question-bank"></div>
+        </div>
+
+        <div class="custom-q-wrap">
+          <input type="text" id="custom-q-input" placeholder="Or type your own yes/no question…" maxlength="120" />
+          <button class="btn btn-primary" onclick="askCustom()">Ask</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="guess-card">
+      <div class="guess-area">
+        <h3>Make your final guess (you can guess any time):</h3>
+        <select id="guess-select">
+          <option value="">— Select a condition —</option>
+        </select>
+        <button class="btn btn-accent" onclick="makeGuess()">Submit Guess</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE: Round Result -->
+  <div class="phase" id="phase-result">
+    <div class="card">
+      <div class="round-dots" id="round-dots-result"></div>
+      <p style="text-align:center;font-size:.85rem;color:var(--muted);margin:6px 0 16px;" id="round-label-result">Round 1 of 5</p>
+
+      <div class="condition-reveal-card" id="reveal-card">
+        <div class="condition-name" id="reveal-condition-name"></div>
+        <div class="condition-result" id="reveal-result-text"></div>
+        <div id="reveal-guess-text" style="font-size:.9rem;color:var(--muted);margin-bottom:8px;"></div>
+      </div>
+
+      <div class="condition-info" id="condition-info-panel">
+        <h3 id="info-title"></h3>
+        <p id="info-desc"></p>
+      </div>
+
+      <div style="margin-top:8px;">
+        <p style="font-size:.85rem;color:var(--muted);font-weight:600;margin-bottom:6px;">Questions asked this round:</p>
+        <div class="qa-log" id="qa-log-summary"></div>
+      </div>
+    </div>
+
+    <div class="card" id="final-results-card" style="display:none;">
+      <h2>Game Over — Final Score</h2>
+      <div class="stat-row" id="final-stats"></div>
+      <div id="final-message"></div>
+      <div id="concept-section" style="margin-top:20px;">
+        <button class="btn btn-primary" onclick="showConcept()" id="conceptBtn">Reveal Psychology Concept</button>
+        <div class="concept-reveal" id="concept-reveal">
+          <h3>Concept Revealed: Psychological Diagnosis &amp; Classification</h3>
+          <p><strong>Psychological Diagnosis &amp; Classification</strong> — The DSM-5 (Diagnostic and Statistical Manual) classifies psychological disorders by clusters of symptoms, not single defining features. This game shows that many conditions share overlapping features (anxiety is present in OCD, PTSD, and phobias; impulsivity appears in ADHD, BPD, and ASPD). Accurate diagnosis requires ruling out alternative explanations, not just pattern-matching to the most salient symptom. This is why clinical psychologists conduct extensive interviews, not just checklists.</p>
+        </div>
+      </div>
+      <button class="btn btn-outline" onclick="restartGame()" style="margin-top:12px;">Play Again</button>
+    </div>
+
+    <div id="next-round-area">
+      <button class="btn btn-accent btn-lg" onclick="nextRound()" id="next-round-btn">Next Round →</button>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="29-comparative-advantage.html" class="btn btn-outline">← Prev</a>
+    <a href="31-chameleon-game.html" class="btn btn-primary">Next: Chameleon Game →</a>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  DATA
+// ─────────────────────────────────────────────
+
+const CONDITIONS = [
+  { id: 'mdd',    name: 'Major Depressive Disorder' },
+  { id: 'gad',    name: 'Generalized Anxiety Disorder (GAD)' },
+  { id: 'ocd',    name: 'Obsessive-Compulsive Disorder (OCD)' },
+  { id: 'ptsd',   name: 'Post-Traumatic Stress Disorder (PTSD)' },
+  { id: 'schiz',  name: 'Schizophrenia' },
+  { id: 'bipolar',name: 'Bipolar Disorder' },
+  { id: 'phobia', name: 'Specific Phobia' },
+  { id: 'sad',    name: 'Social Anxiety Disorder' },
+  { id: 'adhd',   name: 'ADHD' },
+  { id: 'bpd',    name: 'Borderline Personality Disorder (BPD)' },
+  { id: 'asd',    name: 'Autism Spectrum Disorder (ASD)' },
+  { id: 'anorexia',name: 'Anorexia Nervosa' },
+  { id: 'panic',  name: 'Panic Disorder' },
+  { id: 'aspd',   name: 'Antisocial Personality Disorder (ASPD)' },
+  { id: 'did',    name: 'Dissociative Identity Disorder (DID)' },
+];
+
+// Condition descriptions (DSM-aligned brief summaries)
+const CONDITION_INFO = {
+  mdd:     { title: 'Major Depressive Disorder', desc: 'Persistent depressed mood or loss of interest for at least 2 weeks, accompanied by changes in sleep, appetite, energy, and concentration. One of the most common mental health conditions worldwide.' },
+  gad:     { title: 'Generalized Anxiety Disorder (GAD)', desc: 'Excessive, difficult-to-control worry about multiple areas of life (work, health, relationships) for at least 6 months, with physical symptoms like muscle tension and fatigue.' },
+  ocd:     { title: 'Obsessive-Compulsive Disorder (OCD)', desc: 'Recurrent intrusive thoughts (obsessions) that drive repetitive behaviors or mental acts (compulsions) intended to reduce distress. The compulsions are not realistically connected to what they aim to prevent.' },
+  ptsd:    { title: 'Post-Traumatic Stress Disorder (PTSD)', desc: 'Following exposure to a traumatic event, persistent re-experiencing (flashbacks, nightmares), avoidance, negative mood changes, and heightened arousal lasting more than 1 month.' },
+  schiz:   { title: 'Schizophrenia', desc: 'A chronic condition involving positive symptoms (hallucinations, delusions, disorganized speech) and negative symptoms (flat affect, reduced motivation). Affects grip on reality and social functioning.' },
+  bipolar: { title: 'Bipolar Disorder', desc: 'Characterized by episodes of mania (elevated or irritable mood, reduced need for sleep, impulsive behavior) alternating with depressive episodes. Bipolar I requires full manic episodes; Bipolar II involves hypomanic episodes.' },
+  phobia:  { title: 'Specific Phobia', desc: 'Marked, persistent, and disproportionate fear of a specific object or situation (e.g., heights, spiders, needles) that triggers immediate anxiety and leads to avoidance.' },
+  sad:     { title: 'Social Anxiety Disorder', desc: 'Intense fear of social situations where one might be scrutinized or embarrassed, leading to avoidance of social interactions. Distinct from shyness in its severity and functional impairment.' },
+  adhd:    { title: 'ADHD', desc: 'Persistent patterns of inattention and/or hyperactivity-impulsivity that interfere with functioning. Symptoms must appear before age 12 and be present in multiple settings. Most common neurodevelopmental disorder.' },
+  bpd:     { title: 'Borderline Personality Disorder (BPD)', desc: 'Pervasive instability in self-image, emotions, and relationships, with chronic fear of abandonment, intense and shifting moods, impulsivity, and recurrent self-harm behaviors.' },
+  asd:     { title: 'Autism Spectrum Disorder (ASD)', desc: 'Neurodevelopmental condition involving persistent challenges in social communication and interaction, alongside restricted, repetitive behaviors and sensory sensitivities. Symptoms present in early development.' },
+  anorexia:{ title: 'Anorexia Nervosa', desc: 'Restriction of energy intake relative to needs, intense fear of gaining weight, and a disturbed perception of body weight/shape. One of the highest mortality rates of any psychiatric disorder.' },
+  panic:   { title: 'Panic Disorder', desc: 'Recurrent unexpected panic attacks followed by persistent concern about future attacks and/or avoidance behavior. Panic attacks involve sudden surges of intense fear with physical symptoms (racing heart, shortness of breath, dizziness).' },
+  aspd:    { title: 'Antisocial Personality Disorder (ASPD)', desc: 'A pervasive pattern of disregard for and violation of the rights of others, deceitfulness, impulsivity, aggression, and lack of remorse. Must have a history of conduct disorder symptoms before age 15.' },
+  did:     { title: 'Dissociative Identity Disorder (DID)', desc: 'Presence of two or more distinct personality states ("alters") that recurrently take control of behavior, accompanied by gaps in memory. Associated with severe, repeated childhood trauma.' },
+};
+
+// Questions (index = question ID)
+const QUESTIONS = [
+  'Is this a mood disorder?',                                      // 0
+  'Does this condition involve anxiety?',                           // 1
+  'Does this affect a person\'s grip on reality?',                  // 2
+  'Is this primarily related to thought patterns?',                 // 3
+  'Does this involve repetitive behaviors?',                        // 4
+  'Can this be triggered by a traumatic event?',                    // 5
+  'Does this primarily affect attention and focus?',                // 6
+  'Does this involve extreme fear of a specific thing or situation?',// 7
+  'Is this characterized by alternating high and low mood states?', // 8
+  'Does this condition involve disturbed eating behavior?',         // 9
+  'Is this typically diagnosed in childhood?',                      // 10
+  'Does this involve multiple distinct personality states?',        // 11
+  'Does this involve persistent intrusive thoughts?',               // 12
+  'Does this involve social communication challenges?',             // 13
+  'Can episodes include hallucinations or delusions?',              // 14
+  'Is this primarily a personality disorder?',                      // 15
+  'Does this involve flashbacks to past events?',                   // 16
+  'Does this involve significant fear of social situations?',       // 17
+  'Is impulsivity a major feature?',                                // 18
+  'Does this involve panic attacks?',                               // 19
+];
+
+// Answer key: for each condition id, array of 20 booleans (true=YES, false=NO)
+// Index matches QUESTIONS array above
+// Sources: DSM-5 criteria, AP Psychology curriculum
+const ANSWER_KEY = {
+  //          [0]    [1]    [2]    [3]    [4]    [5]    [6]    [7]    [8]    [9]   [10]   [11]   [12]   [13]   [14]   [15]   [16]   [17]   [18]   [19]
+  mdd:      [ true,  false, false, true,  false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+  gad:      [ false, true,  false, true,  false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+  ocd:      [ false, true,  false, true,  true,  false, false, false, false, false, false, false, true,  false, false, false, false, false, false, false],
+  ptsd:     [ false, true,  false, false, false, true,  false, false, false, false, false, false, false, false, false, false, true,  false, false, false],
+  schiz:    [ false, false, true,  false, false, false, false, false, false, false, false, false, false, false, true,  false, false, false, false, false],
+  bipolar:  [ true,  false, false, false, false, false, false, false, true,  false, false, false, false, false, false, false, false, false, true,  false],
+  phobia:   [ false, true,  false, false, false, false, false, true,  false, false, false, false, false, false, false, false, false, false, false, false],
+  sad:      [ false, true,  false, false, false, false, false, true,  false, false, false, false, false, false, false, false, false, true,  false, false],
+  adhd:     [ false, false, false, false, false, false, true,  false, false, false, true,  false, false, false, false, false, false, false, true,  false],
+  bpd:      [ false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true,  false, false, true,  false],
+  asd:      [ false, false, false, false, true,  false, false, false, false, false, true,  false, false, true,  false, false, false, false, false, false],
+  anorexia: [ false, true,  false, true,  false, false, false, false, false, true,  false, false, false, false, false, false, false, false, false, false],
+  panic:    [ false, true,  false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true ],
+  aspd:     [ false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true,  false, false, true,  false],
+  did:      [ false, false, false, false, false, true,  false, false, false, false, false, true,  false, false, false, false, false, false, false, false],
+};
+
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+const MAX_QUESTIONS = 10;
+const TOTAL_ROUNDS = 5;
+
+let currentCondition = null;
+let questionsAsked = [];   // { text, answer }
+let questionsUsed = [];    // indices of preset questions used
+let questionsLeft = MAX_QUESTIONS;
+let roundNum = 0;
+let roundResults = [];     // { conditionId, conditionName, guessId, correct, questionsAsked }
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+(function init() {
+  const preview = document.getElementById('condition-list-preview');
+  CONDITIONS.forEach(c => {
+    const span = document.createElement('span');
+    span.className = 'word-tag';
+    span.textContent = c.name;
+    preview.appendChild(span);
+  });
+})();
+
+function showPhase(id) {
+  document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+//  GAME FLOW
+// ─────────────────────────────────────────────
+function startGame() {
+  roundNum = 0;
+  roundResults = [];
+  startRound();
+}
+
+function startRound() {
+  // Pick random condition
+  currentCondition = CONDITIONS[Math.floor(Math.random() * CONDITIONS.length)];
+  questionsAsked = [];
+  questionsUsed = [];
+  questionsLeft = MAX_QUESTIONS;
+
+  buildQuestionBank();
+  buildGuessDropdown();
+  updatePips();
+  updateRoundDots('round-dots-play');
+  document.getElementById('round-label-play').textContent = `Round ${roundNum + 1} of ${TOTAL_ROUNDS}`;
+  document.getElementById('questions-left-label').textContent = `Questions remaining: ${questionsLeft}`;
+  document.getElementById('ql-inline').textContent = questionsLeft;
+  document.getElementById('qa-log').innerHTML = '';
+  document.getElementById('question-bank-wrap').classList.remove('open');
+  document.getElementById('bank-arrow').textContent = '▶';
+
+  showPhase('phase-play');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildQuestionBank() {
+  const bank = document.getElementById('question-bank');
+  bank.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'q-btn';
+    btn.textContent = q;
+    btn.dataset.idx = i;
+    btn.onclick = () => askPreset(i, btn);
+    bank.appendChild(btn);
+  });
+}
+
+function buildGuessDropdown() {
+  const sel = document.getElementById('guess-select');
+  sel.innerHTML = '<option value="">— Select a condition —</option>';
+  CONDITIONS.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.name;
+    sel.appendChild(opt);
+  });
+}
+
+function getAnswer(questionIdx) {
+  const key = ANSWER_KEY[currentCondition.id];
+  if (questionIdx === null) return null;
+  return key[questionIdx];
+}
+
+// Fuzzy-match custom questions to preset ones for auto-answering
+function matchCustomQuestion(text) {
+  const t = text.toLowerCase();
+  // Try keyword matching to find the closest preset question
+  const keywords = [
+    ['mood disorder', 'mood', 0],
+    ['anxiety', 'anxious', 1],
+    ['reality', 'psychosis', 'hallucin', 'delu', 2],
+    ['thought pattern', 'thinking', 3],
+    ['repetitive', 'compulsi', 'ritual', 4],
+    ['trauma', 'traumatic', 5],
+    ['attention', 'focus', 'concentrat', 6],
+    ['specific', 'phobia', 'specific fear', 7],
+    ['alternating', 'high and low', 'manic', 'mania', 8],
+    ['eating', 'food', 'diet', 'weight', 9],
+    ['childhood', 'child', 'age', 'develop', 10],
+    ['multiple personality', 'alter', 'identity state', 11],
+    ['intrusive thought', 'obsess', 12],
+    ['social communication', 'communication challenge', 13],
+    ['hallucination', 'delusion', 'psychotic episode', 14],
+    ['personality disorder', 15],
+    ['flashback', 16],
+    ['social situations', 'social fear', 'social anxiety', 17],
+    ['impulsiv', 18],
+    ['panic attack', 'panic', 19],
+  ];
+  for (const group of keywords) {
+    const idx = group[group.length - 1];
+    for (let k = 0; k < group.length - 1; k++) {
+      if (t.includes(group[k])) return { idx, matched: QUESTIONS[idx] };
+    }
+  }
+  return null;
+}
+
+function askPreset(idx, btn) {
+  if (questionsLeft <= 0) return;
+  if (questionsUsed.includes(idx)) return;
+
+  const answer = getAnswer(idx);
+  questionsUsed.push(idx);
+  btn.disabled = true;
+
+  logQA(QUESTIONS[idx], answer);
+}
+
+function askCustom() {
+  if (questionsLeft <= 0) return;
+  const input = document.getElementById('custom-q-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const match = matchCustomQuestion(text);
+  let answer;
+  let displayText = text;
+
+  if (match) {
+    answer = getAnswer(match.idx);
+    // Disable the corresponding preset button if not already
+    if (!questionsUsed.includes(match.idx)) {
+      questionsUsed.push(match.idx);
+      const presetBtns = document.querySelectorAll('.q-btn');
+      presetBtns.forEach(b => {
+        if (parseInt(b.dataset.idx) === match.idx) b.disabled = true;
+      });
+    }
+  } else {
+    // For unmatchable questions, give a neutral "That's not a yes/no I can answer — try a preset question."
+    answer = null;
+  }
+
+  if (answer === null) {
+    appendQAItem(text, null, '⚠ Not in my answer key — try a preset question!');
+  } else {
+    logQA(text, answer);
+  }
+
+  input.value = '';
+}
+
+function logQA(questionText, answer) {
+  questionsAsked.push({ text: questionText, answer });
+  questionsLeft--;
+
+  appendQAItem(questionText, answer);
+  updatePips();
+  document.getElementById('questions-left-label').textContent = `Questions remaining: ${questionsLeft}`;
+  document.getElementById('ql-inline').textContent = questionsLeft;
+
+  if (questionsLeft <= 0) {
+    // Force guess
+    document.getElementById('ask-area').style.display = 'none';
+    showAlert('ask-area-alert', 'alert-warning', 'You\'ve used all 10 questions! Make your final guess below.');
+  }
+}
+
+function showAlert(id, cls, msg) {
+  let el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = id;
+    document.getElementById('ask-area').parentNode.insertBefore(el, document.getElementById('guess-card'));
+  }
+  el.className = `alert ${cls}`;
+  el.textContent = msg;
+}
+
+function appendQAItem(questionText, answer, customMsg) {
+  const log = document.getElementById('qa-log');
+  const item = document.createElement('div');
+  item.className = 'qa-item';
+
+  const qSpan = document.createElement('span');
+  qSpan.className = 'qa-question';
+  qSpan.textContent = questionText;
+
+  const aSpan = document.createElement('span');
+  aSpan.className = 'qa-answer';
+
+  if (customMsg) {
+    aSpan.textContent = '?';
+    aSpan.className = 'qa-answer';
+    aSpan.style.cssText = 'background:#fff3cd;color:#856404;font-size:.8rem;padding:3px 8px;';
+    item.appendChild(qSpan);
+    item.appendChild(aSpan);
+    // Replace answer with message
+    qSpan.textContent = customMsg;
+  } else {
+    aSpan.textContent = answer ? 'YES' : 'NO';
+    aSpan.classList.add(answer ? 'qa-yes' : 'qa-no');
+    item.appendChild(qSpan);
+    item.appendChild(aSpan);
+  }
+
+  log.appendChild(item);
+  log.scrollTop = log.scrollHeight;
+}
+
+function updatePips() {
+  const row = document.getElementById('pips-row');
+  row.innerHTML = '';
+  for (let i = 0; i < MAX_QUESTIONS; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'pip';
+    const used = MAX_QUESTIONS - questionsLeft;
+    if (i < used) {
+      pip.classList.add(i === MAX_QUESTIONS - 1 ? 'last' : 'used');
+    }
+    row.appendChild(pip);
+  }
+}
+
+function updateRoundDots(containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  for (let i = 0; i < TOTAL_ROUNDS; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'round-dot';
+    dot.textContent = i + 1;
+    if (i < roundResults.length) {
+      dot.classList.add(roundResults[i].correct ? 'won' : 'lost');
+    } else if (i === roundNum) {
+      dot.classList.add('current');
+    }
+    container.appendChild(dot);
+  }
+}
+
+function makeGuess() {
+  const sel = document.getElementById('guess-select');
+  const guessId = sel.value;
+  if (!guessId) {
+    alert('Please select a condition before submitting your guess.');
+    return;
+  }
+
+  const correct = guessId === currentCondition.id;
+  const guessName = CONDITIONS.find(c => c.id === guessId)?.name || guessId;
+
+  roundResults.push({
+    conditionId: currentCondition.id,
+    conditionName: currentCondition.name,
+    guessId,
+    guessName,
+    correct,
+    questionsAsked: [...questionsAsked],
+  });
+
+  showRoundResult(correct, guessName);
+}
+
+function showRoundResult(correct, guessName) {
+  updateRoundDots('round-dots-result');
+  document.getElementById('round-label-result').textContent = `Round ${roundNum + 1} of ${TOTAL_ROUNDS}`;
+
+  const revealCard = document.getElementById('reveal-card');
+  revealCard.className = 'condition-reveal-card ' + (correct ? 'reveal-correct' : 'reveal-wrong');
+  document.getElementById('reveal-condition-name').textContent = currentCondition.name;
+  document.getElementById('reveal-result-text').innerHTML = correct
+    ? '<span class="result-correct">Correct! You identified it!</span>'
+    : '<span class="result-wrong">Not quite — better luck next round!</span>';
+  document.getElementById('reveal-guess-text').textContent = correct
+    ? ''
+    : `Your guess: ${guessName}`;
+
+  // Condition info
+  const info = CONDITION_INFO[currentCondition.id];
+  document.getElementById('info-title').textContent = info.title;
+  document.getElementById('info-desc').textContent = info.desc;
+
+  // Q&A summary
+  const summary = document.getElementById('qa-log-summary');
+  summary.innerHTML = '';
+  questionsAsked.forEach(qa => {
+    const item = document.createElement('div');
+    item.className = 'qa-item';
+    item.innerHTML = `<span class="qa-question">${qa.text}</span><span class="qa-answer ${qa.answer ? 'qa-yes' : 'qa-no'}">${qa.answer ? 'YES' : 'NO'}</span>`;
+    summary.appendChild(item);
+  });
+
+  roundNum++;
+
+  // Check if game over
+  const isGameOver = roundNum >= TOTAL_ROUNDS;
+  const nextArea = document.getElementById('next-round-area');
+  const finalCard = document.getElementById('final-results-card');
+
+  if (isGameOver) {
+    nextArea.style.display = 'none';
+    finalCard.style.display = 'block';
+    buildFinalResults();
+  } else {
+    nextArea.style.display = 'block';
+    finalCard.style.display = 'none';
+    document.getElementById('next-round-btn').textContent = `Round ${roundNum + 1} →`;
+  }
+
+  showPhase('phase-result');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildFinalResults() {
+  const correct = roundResults.filter(r => r.correct).length;
+  const pct = Math.round((correct / TOTAL_ROUNDS) * 100);
+
+  document.getElementById('final-stats').innerHTML = `
+    <div class="stat-box"><div class="val">${correct}/${TOTAL_ROUNDS}</div><div class="lbl">Correct</div></div>
+    <div class="stat-box"><div class="val">${pct}%</div><div class="lbl">Accuracy</div></div>
+    <div class="stat-box"><div class="val">${Math.round(roundResults.reduce((s,r)=>s+r.questionsAsked.length,0)/TOTAL_ROUNDS)}</div><div class="lbl">Avg Questions</div></div>
+  `;
+
+  let msg = '';
+  if (pct === 100) msg = '<div class="alert alert-success">Perfect score! You think like a clinical psychologist.</div>';
+  else if (pct >= 80) msg = '<div class="alert alert-success">Excellent — strong diagnostic reasoning!</div>';
+  else if (pct >= 60) msg = '<div class="alert alert-info">Good effort! Remember: overlapping symptoms make diagnosis tricky.</div>';
+  else msg = '<div class="alert alert-warning">Keep practicing — notice how many conditions share similar features.</div>';
+
+  document.getElementById('final-message').innerHTML = msg;
+}
+
+function nextRound() {
+  // Re-enable ask area
+  document.getElementById('ask-area').style.display = '';
+  const alertEl = document.getElementById('ask-area-alert');
+  if (alertEl) alertEl.remove();
+  startRound();
+}
+
+function restartGame() {
+  roundNum = 0;
+  roundResults = [];
+  document.getElementById('concept-reveal').classList.remove('show');
+  document.getElementById('conceptBtn').style.display = '';
+  document.getElementById('ask-area').style.display = '';
+  const alertEl = document.getElementById('ask-area-alert');
+  if (alertEl) alertEl.remove();
+  startRound();
+}
+
+function toggleBank() {
+  const wrap = document.getElementById('question-bank-wrap');
+  const arrow = document.getElementById('bank-arrow');
+  wrap.classList.toggle('open');
+  arrow.textContent = wrap.classList.contains('open') ? '▼' : '▶';
+}
+
+function showConcept() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('conceptBtn').style.display = 'none';
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+
+</body>
+</html>

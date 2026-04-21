@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capacity, Duration & Encoding — Three STM Lab Tests</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .lab-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 10px;
+    }
+
+    .letter-display {
+      font-size: 2.4rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: .22em;
+      color: var(--primary);
+      background: #eef2ff;
+      border-radius: 12px;
+      padding: 28px 20px;
+      margin: 16px 0;
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Courier New', monospace;
+    }
+
+    .digit-display {
+      font-size: 3rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: .25em;
+      color: var(--primary);
+      background: #eef2ff;
+      border-radius: 12px;
+      padding: 28px 20px;
+      margin: 16px 0;
+      min-height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .countdown-ring {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      margin: 8px 0;
+    }
+
+    .interference-task {
+      background: #fff3cd;
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 14px 0;
+    }
+    .interference-task p { color: #856404; font-weight: 600; margin-bottom: 8px; }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .compare-box {
+      padding: 16px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .compare-box.condition-a { background: #f8d7da; border: 2px solid #f5c6cb; }
+    .compare-box.condition-b { background: #d4edda; border: 2px solid #c3e6cb; }
+    .compare-box .big { font-size: 2.2rem; font-weight: 800; }
+    .compare-box .lbl { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    .list-display {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    .letter-list {
+      text-align: center;
+    }
+    .letter-list h4 { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 10px; }
+    .letter-list .letters {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: .2em;
+      color: var(--primary);
+      font-family: 'Courier New', monospace;
+      padding: 16px 20px;
+      background: #eef2ff;
+      border-radius: 10px;
+      display: block;
+    }
+    .letter-list .letters.list-b { background: #fff3e0; }
+
+    .reveal-box {
+      background: #eef2ff;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 14px 0;
+      border-left: 4px solid var(--primary);
+    }
+    .reveal-box h4 { color: var(--primary); font-size: .95rem; margin-bottom: 6px; }
+    .reveal-box p  { color: var(--text); font-size: .9rem; margin: 0; }
+
+    .input-row { display: flex; gap: 10px; margin-top: 12px; }
+    .input-row input { flex: 1; }
+
+    .feedback-inline {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    .feedback-inline.ok   { background: #d4edda; color: #155724; }
+    .feedback-inline.bad  { background: #f8d7da; color: #721c24; }
+    .feedback-inline.info { background: #d1ecf1; color: #0c5460; }
+
+    .summary-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .9rem; }
+    .summary-table th { background: var(--primary); color: #fff; padding: 10px 14px; text-align: left; }
+    .summary-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+    .summary-table tr:hover td { background: #f0f3ff; }
+
+    .step-indicator {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .step-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .8rem; font-weight: 700;
+      background: var(--border); color: var(--muted);
+      flex-shrink: 0;
+    }
+    .step-dot.active   { background: var(--primary); color: #fff; }
+    .step-dot.complete { background: var(--success); color: #fff; }
+    .step-line { flex: 1; height: 2px; background: var(--border); }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 14 of 31</div>
+  <h1>Capacity, Duration &amp; Encoding</h1>
+  <div class="category">Short-Term Memory Games · Three STM Lab Tests</div>
+</div>
+
+<div class="container">
+
+  <!-- Step indicator (always visible during tests) -->
+  <div class="step-indicator" id="step-indicator" style="display:none;">
+    <div class="step-dot" id="dot-1">1</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="dot-2">2</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="dot-3">3</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="dot-results">✓</div>
+  </div>
+
+  <!-- ═══════════════════════════ INTRO ═══════════════════════════════ -->
+  <div id="phase-intro" class="phase active">
+    <div class="card">
+      <div class="instructions">
+        <p><strong>Three Lab Tests for STM Properties</strong></p>
+        <p>Each test targets a different fundamental property of short-term memory. Complete all three to unlock a full concept summary.</p>
+      </div>
+      <div style="display:grid;gap:12px;margin:16px 0;">
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--primary);">
+          <strong>Test 1 — Chunking Challenge</strong> <span style="color:var(--muted);font-size:.85rem;">(Capacity)</span><br>
+          <span style="color:var(--muted);font-size:.9rem;">Can chunking random letters dramatically improve recall?</span>
+        </div>
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--warning);">
+          <strong>Test 2 — Interference Test</strong> <span style="color:var(--muted);font-size:.85rem;">(Duration)</span><br>
+          <span style="color:var(--muted);font-size:.9rem;">Does a distracting task wipe out a short number string?</span>
+        </div>
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--accent);">
+          <strong>Test 3 — Acoustic Encoding</strong> <span style="color:var(--muted);font-size:.85rem;">(Encoding)</span><br>
+          <span style="color:var(--muted);font-size:.9rem;">Do similar-sounding letters disrupt STM more than distinct ones?</span>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="startTest1()">Begin Test 1 →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ TEST 1 ════════════════════════════ -->
+  <div id="phase-t1" class="phase">
+    <div class="card">
+      <div class="lab-badge">Test 1 of 3 — Chunking (Capacity)</div>
+      <h2>Chunking Challenge</h2>
+
+      <!-- Round A -->
+      <div id="t1a-section">
+        <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;"><strong>Round A:</strong> 12 random letters will appear for <strong>3 seconds</strong>. Type as many as you can in order.</p>
+        <div id="t1a-display" class="letter-display" style="display:none;"></div>
+        <div id="t1a-ready" style="text-align:center;">
+          <button class="btn btn-primary" onclick="runT1A()">Show 12 Letters</button>
+        </div>
+        <div id="t1a-input-area" style="display:none;">
+          <div class="input-row">
+            <input type="text" id="t1a-input" placeholder="Type the letters…" maxlength="30" />
+            <button class="btn btn-accent" onclick="scoreT1A()">Submit</button>
+          </div>
+        </div>
+        <div id="t1a-result" style="display:none;"></div>
+      </div>
+
+      <!-- Round B -->
+      <div id="t1b-section" style="display:none;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+        <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;"><strong>Round B:</strong> The <em>same</em> 12 letters, now grouped into 4 familiar 3-letter chunks. Watch for 3 seconds, then type them.</p>
+        <div id="t1b-display" class="letter-display" style="display:none;font-size:1.9rem;letter-spacing:.1em;"></div>
+        <div id="t1b-ready" style="text-align:center;">
+          <button class="btn btn-primary" onclick="runT1B()">Show Chunked Letters</button>
+        </div>
+        <div id="t1b-input-area" style="display:none;">
+          <div class="input-row">
+            <input type="text" id="t1b-input" placeholder="e.g. FBI CIA IBM NSA" maxlength="40" />
+            <button class="btn btn-accent" onclick="scoreT1B()">Submit</button>
+          </div>
+        </div>
+        <div id="t1b-result" style="display:none;"></div>
+        <button id="t1-next-btn" class="btn btn-primary" onclick="startTest2()" style="margin-top:16px;display:none;">Next Test →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ TEST 2 ════════════════════════════ -->
+  <div id="phase-t2" class="phase">
+    <div class="card">
+      <div class="lab-badge">Test 2 of 3 — Interference (Duration)</div>
+      <h2>Interference Test</h2>
+
+      <!-- Condition A: With interference -->
+      <div id="t2a-section">
+        <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;"><strong>Condition A — With Interference:</strong> Memorize 6 digits, then immediately count backwards by 3s for 15 seconds. Then recall the digits.</p>
+        <div id="t2a-digits-display" class="digit-display" style="display:none;"></div>
+        <div id="t2a-ready" style="text-align:center;">
+          <button class="btn btn-primary" onclick="runT2A()">Show 6 Digits</button>
+        </div>
+
+        <div id="t2a-interference" style="display:none;">
+          <div class="interference-task">
+            <p>Count backwards from 100 by 3s as fast as you can! Type in the box:</p>
+            <input type="text" id="t2a-counting" placeholder="97, 94, 91…" />
+          </div>
+          <div class="countdown-ring" id="t2a-countdown">15</div>
+          <p style="text-align:center;color:var(--muted);font-size:.85rem;">Keep counting until the timer hits 0!</p>
+        </div>
+
+        <div id="t2a-recall" style="display:none;">
+          <p style="font-weight:600;margin-bottom:8px;">Time's up! Now type the 6 digits you memorized:</p>
+          <div class="input-row">
+            <input type="text" id="t2a-recall-input" placeholder="Type the 6 digits…" maxlength="20" />
+            <button class="btn btn-accent" onclick="scoreT2A()">Submit</button>
+          </div>
+        </div>
+        <div id="t2a-result" style="display:none;"></div>
+      </div>
+
+      <!-- Condition B: Without interference -->
+      <div id="t2b-section" style="display:none;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+        <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;"><strong>Condition B — No Interference:</strong> 6 different digits, no distraction task. Recall immediately after they disappear.</p>
+        <div id="t2b-display" class="digit-display" style="display:none;"></div>
+        <div id="t2b-ready" style="text-align:center;">
+          <button class="btn btn-primary" onclick="runT2B()">Show 6 Digits</button>
+        </div>
+        <div id="t2b-input-area" style="display:none;">
+          <div class="input-row">
+            <input type="text" id="t2b-input" placeholder="Type the 6 digits…" maxlength="20" />
+            <button class="btn btn-accent" onclick="scoreT2B()">Submit</button>
+          </div>
+        </div>
+        <div id="t2b-result" style="display:none;"></div>
+        <button id="t2-next-btn" class="btn btn-primary" onclick="startTest3()" style="margin-top:16px;display:none;">Next Test →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ TEST 3 ════════════════════════════ -->
+  <div id="phase-t3" class="phase">
+    <div class="card">
+      <div class="lab-badge">Test 3 of 3 — Acoustic Encoding</div>
+      <h2>Acoustic Encoding Test</h2>
+      <div class="instructions">
+        <p>Two lists of 6 letters will appear for <strong>2 seconds each</strong>. Try to memorize both lists simultaneously, then recall them separately.</p>
+      </div>
+
+      <div id="t3-watch-phase">
+        <div id="t3-status" style="text-align:center;font-weight:600;color:var(--muted);margin-bottom:12px;">Ready when you are.</div>
+        <div id="t3a-display" class="letter-display" style="display:none;font-size:2.8rem;"></div>
+        <div id="t3b-display" class="letter-display" style="display:none;font-size:2.8rem;background:#fff3e0;"></div>
+        <div id="t3-ready" style="text-align:center;">
+          <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;">List A: letters that all <em>sound similar</em> (rhyme) &nbsp;|&nbsp; List B: letters with <em>distinct sounds</em></p>
+          <button class="btn btn-primary" onclick="runT3()">Show Both Lists</button>
+        </div>
+      </div>
+
+      <div id="t3-recall-phase" style="display:none;">
+        <p style="font-weight:600;margin-bottom:12px;">Now recall each list:</p>
+        <div style="margin-bottom:14px;">
+          <label style="font-weight:600;font-size:.9rem;color:var(--primary);">List A (similar-sounding letters):</label>
+          <div class="input-row" style="margin-top:6px;">
+            <input type="text" id="t3a-input" placeholder="e.g. B C D G P T" maxlength="30" />
+          </div>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-weight:600;font-size:.9rem;color:var(--primary);">List B (distinct-sounding letters):</label>
+          <div class="input-row" style="margin-top:6px;">
+            <input type="text" id="t3b-input" placeholder="e.g. F K Q R W Y" maxlength="30" />
+          </div>
+        </div>
+        <button class="btn btn-accent" onclick="scoreT3()">Score Both Lists</button>
+        <div id="t3-result" style="display:none;margin-top:16px;"></div>
+        <button id="t3-next-btn" class="btn btn-primary" onclick="showSummary()" style="margin-top:16px;display:none;">See Final Results →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ SUMMARY ═════════════════════════════ -->
+  <div id="phase-summary" class="phase">
+    <div class="card">
+      <h2>Results Summary</h2>
+      <table class="summary-table" id="summary-table">
+        <thead><tr><th>Test</th><th>Property</th><th>Your Result</th><th>Key Finding</th></tr></thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+      <div id="summary-insights"></div>
+    </div>
+
+    <div style="text-align:center;margin:20px 0;">
+      <button class="btn btn-accent" onclick="revealConcept()">Reveal Psychology Concept</button>
+    </div>
+
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>STM Properties</h3>
+      <p><strong>Test 1</strong> demonstrated that <strong>chunking expands effective capacity</strong> by reducing the number of items to remember — 12 letters become 4 chunks. <strong>Test 2</strong> showed that STM has a <strong>short duration (~20 seconds)</strong> and is disrupted by rehearsal prevention. <strong>Test 3</strong> revealed that STM primarily encodes information <strong>acoustically</strong> — which is why you struggle to remember similar-sounding letters. Together, these three properties define the fundamental architecture of working memory as described by Baddeley and Hitch (1974).</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="13-pokemon-matching.html" class="btn btn-outline">← Activity 13</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 14 of 31</span>
+    <a href="../activities/15-classical-conditioning.html" class="btn btn-outline">Activity 15 →</a>
+  </div>
+
+</div>
+
+<script>
+  // ─── State ──────────────────────────────────────────────────────────────
+  const T1A_LETTERS = ['X','K','R','B','M','P','T','N','L','W','Q','J'];
+  const T1B_CHUNKS  = ['FBI','CIA','IBM','NSA'];  // 12 letters as 4 chunks
+  const T1B_LETTERS = ['F','B','I','C','I','A','I','B','M','N','S','A'];
+
+  let t2aDigits = [], t2bDigits = [];
+  let t2aTimer = null;
+  let t2aScore = null, t2bScore = null;
+
+  const T3A = ['B','C','D','G','P','T'];  // similar-sounding
+  const T3B = ['F','K','Q','R','W','Y'];  // distinct
+
+  const results = { t1a: null, t1b: null, t2a: null, t2b: null, t3a: null, t3b: null };
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function genDigits(n) { return Array.from({length:n}, () => rand(0,9)); }
+
+  function updateStepDots(active) {
+    document.getElementById('step-indicator').style.display = 'flex';
+    ['1','2','3','results'].forEach(id => {
+      const dot = document.getElementById('dot-' + id);
+      const num = parseInt(id) || 99;
+      const act = parseInt(active) || 99;
+      if (id === active) dot.classList.add('active');
+      else if (num < act || (active === 'results')) { dot.classList.remove('active'); dot.classList.add('complete'); }
+      else dot.className = 'step-dot';
+    });
+  }
+
+  // ═══════════════════ TEST 1 ══════════════════════════════════════════
+  function startTest1() {
+    showPhase('phase-t1');
+    updateStepDots('1');
+  }
+
+  function runT1A() {
+    const disp = document.getElementById('t1a-display');
+    disp.textContent = T1A_LETTERS.join(' ');
+    disp.style.display = 'flex';
+    document.getElementById('t1a-ready').style.display = 'none';
+    setTimeout(() => {
+      disp.style.display = 'none';
+      document.getElementById('t1a-input-area').style.display = 'block';
+      document.getElementById('t1a-input').focus();
+    }, 3000);
+  }
+
+  function scoreT1A() {
+    const raw = document.getElementById('t1a-input').value.toUpperCase().replace(/\s/g,'').split('');
+    let correct = 0;
+    for (let i = 0; i < Math.min(raw.length, T1A_LETTERS.length); i++) {
+      if (raw[i] === T1A_LETTERS[i]) correct++;
+    }
+    results.t1a = correct;
+    const res = document.getElementById('t1a-result');
+    res.style.display = 'block';
+    res.className = `feedback-inline ${correct >= 9 ? 'ok' : correct >= 5 ? 'info' : 'bad'}`;
+    res.innerHTML = `<strong>${correct}/12</strong> letters in correct position. Sequence was: <strong>${T1A_LETTERS.join(' ')}</strong>`;
+    document.getElementById('t1a-input').disabled = true;
+    document.querySelector('#t1a-input-area button').disabled = true;
+    document.getElementById('t1b-section').style.display = 'block';
+  }
+
+  function runT1B() {
+    const disp = document.getElementById('t1b-display');
+    disp.textContent = 'F-B-I  ·  C-I-A  ·  I-B-M  ·  N-S-A';
+    disp.style.display = 'flex';
+    document.getElementById('t1b-ready').style.display = 'none';
+    setTimeout(() => {
+      disp.style.display = 'none';
+      document.getElementById('t1b-input-area').style.display = 'block';
+      document.getElementById('t1b-input').focus();
+    }, 3000);
+  }
+
+  function scoreT1B() {
+    const raw = document.getElementById('t1b-input').value.toUpperCase().replace(/[^A-Z]/g,'').split('');
+    // Accept if they typed the chunk names or individual letters
+    const target = T1B_LETTERS;
+    let correct = 0;
+    for (let i = 0; i < Math.min(raw.length, target.length); i++) {
+      if (raw[i] === target[i]) correct++;
+    }
+    results.t1b = correct;
+    const res = document.getElementById('t1b-result');
+    res.style.display = 'block';
+    res.className = `feedback-inline ${correct >= 9 ? 'ok' : correct >= 6 ? 'info' : 'bad'}`;
+    res.innerHTML = `<strong>${correct}/12</strong> letters correct. Answer: <strong>F B I · C I A · I B M · N S A</strong>`;
+    const diff = (results.t1b || 0) - (results.t1a || 0);
+    if (diff > 0) {
+      res.innerHTML += `<br><span style="color:var(--success);">+${diff} more correct with chunking!</span>`;
+    } else if (diff === 0) {
+      res.innerHTML += `<br>Same score — but chunking typically gives a big boost to most people.`;
+    }
+    document.getElementById('t1b-input').disabled = true;
+    document.querySelector('#t1b-input-area button').disabled = true;
+    document.getElementById('t1-next-btn').style.display = 'inline-block';
+  }
+
+  // ═══════════════════ TEST 2 ══════════════════════════════════════════
+  function startTest2() {
+    showPhase('phase-t2');
+    updateStepDots('2');
+  }
+
+  function runT2A() {
+    t2aDigits = genDigits(6);
+    const disp = document.getElementById('t2a-digits-display');
+    disp.textContent = t2aDigits.join('  ');
+    disp.style.display = 'flex';
+    document.getElementById('t2a-ready').style.display = 'none';
+    setTimeout(() => {
+      disp.style.display = 'none';
+      startInterference();
+    }, 2000);
+  }
+
+  function startInterference() {
+    document.getElementById('t2a-interference').style.display = 'block';
+    document.getElementById('t2a-counting').focus();
+    let secs = 15;
+    document.getElementById('t2a-countdown').textContent = secs;
+    t2aTimer = setInterval(() => {
+      secs--;
+      document.getElementById('t2a-countdown').textContent = secs;
+      if (secs <= 0) {
+        clearInterval(t2aTimer);
+        document.getElementById('t2a-interference').style.display = 'none';
+        document.getElementById('t2a-recall').style.display = 'block';
+        document.getElementById('t2a-recall-input').focus();
+      }
+    }, 1000);
+  }
+
+  function scoreT2A() {
+    const raw = document.getElementById('t2a-recall-input').value.replace(/\s/g,'');
+    let correct = 0;
+    for (let i = 0; i < Math.min(raw.length, t2aDigits.length); i++) {
+      if (parseInt(raw[i]) === t2aDigits[i]) correct++;
+    }
+    results.t2a = correct;
+    const res = document.getElementById('t2a-result');
+    res.style.display = 'block';
+    res.className = `feedback-inline ${correct >= 5 ? 'ok' : correct >= 3 ? 'info' : 'bad'}`;
+    res.innerHTML = `<strong>${correct}/6</strong> correct after interference. Actual digits: <strong>${t2aDigits.join(' ')}</strong>`;
+    document.getElementById('t2a-recall-input').disabled = true;
+    document.querySelector('#t2a-recall button').disabled = true;
+    document.getElementById('t2b-section').style.display = 'block';
+  }
+
+  function runT2B() {
+    t2bDigits = genDigits(6);
+    const disp = document.getElementById('t2b-display');
+    disp.textContent = t2bDigits.join('  ');
+    disp.style.display = 'flex';
+    document.getElementById('t2b-ready').style.display = 'none';
+    setTimeout(() => {
+      disp.style.display = 'none';
+      document.getElementById('t2b-input-area').style.display = 'block';
+      document.getElementById('t2b-input').focus();
+    }, 2000);
+  }
+
+  function scoreT2B() {
+    const raw = document.getElementById('t2b-input').value.replace(/\s/g,'');
+    let correct = 0;
+    for (let i = 0; i < Math.min(raw.length, t2bDigits.length); i++) {
+      if (parseInt(raw[i]) === t2bDigits[i]) correct++;
+    }
+    results.t2b = correct;
+    const res = document.getElementById('t2b-result');
+    res.style.display = 'block';
+
+    const aScore = results.t2a ?? 0;
+    const diff = correct - aScore;
+    res.className = `feedback-inline ${correct >= 5 ? 'ok' : correct >= 3 ? 'info' : 'bad'}`;
+    res.innerHTML = `<strong>${correct}/6</strong> correct without interference. Actual digits: <strong>${t2bDigits.join(' ')}</strong>`;
+    if (diff > 0) {
+      res.innerHTML += `<br><span style="color:var(--success);">+${diff} better without the interference task — rehearsal prevention works!</span>`;
+    } else if (diff === 0) {
+      res.innerHTML += `<br>Same score — you may have rehearsed despite counting, or were lucky!`;
+    } else {
+      res.innerHTML += `<br>Interesting — you scored higher with interference! STM is not perfectly consistent.`;
+    }
+
+    document.getElementById('t2b-input').disabled = true;
+    document.querySelector('#t2b-input-area button').disabled = true;
+    document.getElementById('t2-next-btn').style.display = 'inline-block';
+  }
+
+  // ═══════════════════ TEST 3 ══════════════════════════════════════════
+  function startTest3() {
+    showPhase('phase-t3');
+    updateStepDots('3');
+  }
+
+  function runT3() {
+    document.getElementById('t3-ready').style.display = 'none';
+    const dispA = document.getElementById('t3a-display');
+    const dispB = document.getElementById('t3b-display');
+    const status = document.getElementById('t3-status');
+
+    // Show List A
+    status.textContent = 'List A — similar sounds';
+    dispA.textContent = T3A.join('  ');
+    dispA.style.display = 'flex';
+
+    setTimeout(() => {
+      dispA.style.display = 'none';
+      status.textContent = 'List B — distinct sounds';
+      dispB.textContent = T3B.join('  ');
+      dispB.style.display = 'flex';
+
+      setTimeout(() => {
+        dispB.style.display = 'none';
+        status.textContent = '';
+        document.getElementById('t3-watch-phase').style.display = 'none';
+        document.getElementById('t3-recall-phase').style.display = 'block';
+        document.getElementById('t3a-input').focus();
+      }, 2000);
+    }, 2000);
+  }
+
+  function scoreT3() {
+    const rawA = document.getElementById('t3a-input').value.toUpperCase().replace(/[^A-Z]/g,'').split('');
+    const rawB = document.getElementById('t3b-input').value.toUpperCase().replace(/[^A-Z]/g,'').split('');
+
+    let correctA = 0, correctB = 0;
+    for (let i = 0; i < Math.min(rawA.length, T3A.length); i++) if (rawA[i] === T3A[i]) correctA++;
+    for (let i = 0; i < Math.min(rawB.length, T3B.length); i++) if (rawB[i] === T3B[i]) correctB++;
+
+    results.t3a = correctA;
+    results.t3b = correctB;
+
+    const res = document.getElementById('t3-result');
+    res.style.display = 'block';
+    res.innerHTML = `
+      <div class="comparison-grid">
+        <div class="compare-box condition-a">
+          <div class="big">${correctA}/6</div>
+          <div class="lbl">List A<br><small>B C D G P T</small><br><small>(similar sounds)</small></div>
+        </div>
+        <div class="compare-box condition-b">
+          <div class="big">${correctB}/6</div>
+          <div class="lbl">List B<br><small>F K Q R W Y</small><br><small>(distinct sounds)</small></div>
+        </div>
+      </div>
+      <div class="reveal-box">
+        <h4>What this shows</h4>
+        <p>${correctA < correctB
+          ? 'List A was harder — the rhyming sounds (B, C, D...) created acoustic interference in your phonological loop, causing more confusion.'
+          : correctB < correctA
+          ? 'Interesting — you actually recalled List A better! This may reflect individual variation in visual vs. acoustic encoding strategies.'
+          : 'Equal recall! The acoustic interference effect is reliable but varies by individual and strategy used.'
+        }</p>
+      </div>`;
+    document.getElementById('t3a-input').disabled = true;
+    document.getElementById('t3b-input').disabled = true;
+    document.getElementById('t3-next-btn').style.display = 'inline-block';
+  }
+
+  // ═══════════════════ SUMMARY ════════════════════════════════════════
+  function showSummary() {
+    showPhase('phase-summary');
+    updateStepDots('results');
+
+    const tbody = document.getElementById('summary-body');
+    const rows = [
+      ['Test 1 — Chunking', 'Capacity', `Unchunked: ${results.t1a ?? '—'}/12 &nbsp;|&nbsp; Chunked: ${results.t1b ?? '—'}/12`, 'Chunking reduces item count, expanding effective capacity'],
+      ['Test 2 — Interference', 'Duration', `With distraction: ${results.t2a ?? '—'}/6 &nbsp;|&nbsp; Without: ${results.t2b ?? '—'}/6`, 'STM decays without rehearsal (~20 sec)'],
+      ['Test 3 — Acoustic', 'Encoding', `Similar sounds: ${results.t3a ?? '—'}/6 &nbsp;|&nbsp; Distinct: ${results.t3b ?? '—'}/6`, 'STM encodes primarily by sound (acoustically)'],
+    ];
+    tbody.innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+
+    let insights = '<div class="divider"></div><h3 style="margin-bottom:12px;">Personal Insights</h3>';
+    const diff1 = (results.t1b ?? 0) - (results.t1a ?? 0);
+    const diff2 = (results.t2b ?? 0) - (results.t2a ?? 0);
+    const diff3 = (results.t3b ?? 0) - (results.t3a ?? 0);
+    insights += `<ul style="padding-left:20px;color:var(--muted);font-size:.9rem;line-height:2;">
+      <li>Chunking gave you <strong>${diff1 >= 0 ? '+' : ''}${diff1} letters</strong> improvement — ${diff1 > 2 ? 'strong chunking benefit!' : 'modest gain, but grouping always helps.'}
+      <li>Interference reduced recall by <strong>${diff2}</strong> items — ${Math.abs(diff2) >= 2 ? 'clear evidence of rehearsal-dependent STM duration.' : 'STM proved fairly robust to interference in your case.'}
+      <li>Acoustic advantage for distinct letters: <strong>${diff3 >= 0 ? '+' : ''}${diff3}</strong> — ${diff3 > 0 ? 'confirms phonological loop interference with similar sounds.' : 'you may be using visual/semantic encoding strategies.'}
+    </ul>`;
+    document.getElementById('summary-insights').innerHTML = insights;
+  }
+
+  function revealConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    event.target.style.display = 'none';
+  }
+</script>
+</body>
+</html>

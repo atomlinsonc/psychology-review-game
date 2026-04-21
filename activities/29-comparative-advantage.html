@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>March Madness Lineup — Comparative Advantage</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .puzzle-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .puzzle-tab {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .88rem;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .puzzle-tab.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .puzzle-tab.solved { border-color: var(--success); color: var(--success); }
+    .puzzle-tab.solved.active { background: var(--success); color: #fff; }
+    .puzzle-panel { display: none; }
+    .puzzle-panel.active { display: block; }
+
+    /* Rating Table */
+    .rating-table-wrap { overflow-x: auto; margin: 16px 0; }
+    .rating-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 300px;
+    }
+    .rating-table th {
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 16px;
+      text-align: center;
+      font-size: .88rem;
+    }
+    .rating-table th.name-col { text-align: left; }
+    .rating-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      font-size: .95rem;
+    }
+    .rating-table td.name-col {
+      text-align: left;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .rating-table tr:last-child td { border-bottom: none; }
+    .rating-table tr:hover td { background: #f0f3ff; }
+    .rating-high   { color: #155724; font-weight: 800; }
+    .rating-medium { color: #856404; font-weight: 700; }
+    .rating-low    { color: #721c24; font-weight: 700; }
+
+    /* Assignment UI */
+    .assignment-area {
+      margin: 20px 0;
+    }
+    .assignment-area h3 {
+      font-size: 1rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .player-assign-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .player-assign-row:last-child { border-bottom: none; }
+    .pa-name {
+      min-width: 140px;
+      font-weight: 700;
+      font-size: .95rem;
+      color: var(--primary);
+    }
+    .pa-label { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+    .pos-btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pos-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .pos-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .pos-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+    .pos-btn.conflict {
+      border-color: var(--accent);
+      background: #fff0f0;
+      color: var(--accent);
+    }
+    .pa-rating-preview {
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--success);
+      min-width: 60px;
+    }
+
+    .total-score-box {
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 16px 0;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .total-score-box .ts-label { font-size: .9rem; color: var(--muted); }
+    .total-score-box .ts-val {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--primary);
+    }
+    .total-score-box.optimal { border-color: var(--success); background: #eafaf1; }
+    .total-score-box.optimal .ts-val { color: var(--success); }
+    .total-score-box.suboptimal { border-color: var(--accent); background: #fff0f0; }
+
+    .all-combos-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .85rem;
+      margin: 8px 0;
+    }
+    .all-combos-table th {
+      background: #1a2748;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: .82rem;
+    }
+    .all-combos-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .all-combos-table tr.best-row td {
+      background: #eafaf1;
+      font-weight: 700;
+      color: var(--success);
+    }
+    .all-combos-table tr.intuitive-row td {
+      background: #fff0e6;
+      font-weight: 700;
+      color: #c0440a;
+    }
+
+    .insight-box {
+      background: #fff9e6;
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      display: none;
+    }
+    .insight-box h4 { color: #856404; margin-bottom: 8px; }
+    .insight-box.show { display: block; }
+
+    .opp-cost-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin: 8px 0;
+    }
+    .opp-cost-table th {
+      background: var(--primary);
+      color: #fff;
+      padding: 9px 12px;
+      font-size: .82rem;
+      text-align: left;
+    }
+    .opp-cost-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .opp-cost-table .highlight-cell {
+      background: #fff9e6;
+      font-weight: 700;
+      color: #856404;
+    }
+
+    .conflict-alert {
+      background: #fff0f0;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: .85rem;
+      color: #721c24;
+      margin: 8px 0;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 29 of 31</div>
+  <h1>March Madness Lineup — Comparative Advantage</h1>
+  <div class="category">Economics &amp; Game Theory</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="instructions">
+      <p>Assign players to positions to <strong>maximize total team rating</strong>. The "obvious" choice based on each player's best skill isn't always the right answer — you need <strong>opportunity cost</strong> thinking.</p>
+      <p>For each puzzle: click a position button next to each player's name, then submit your lineup.</p>
+    </div>
+    <div class="puzzle-tabs">
+      <div class="puzzle-tab active" onclick="switchPuzzle(0)" id="ptab-0">Puzzle 1: Warm-Up</div>
+      <div class="puzzle-tab" onclick="switchPuzzle(1)" id="ptab-1">Puzzle 2: The Trap ⚠️</div>
+      <div class="puzzle-tab" onclick="switchPuzzle(2)" id="ptab-2">Puzzle 3: Three Players</div>
+    </div>
+  </div>
+
+  <!-- PUZZLE 1 -->
+  <div class="puzzle-panel active" id="puz-0">
+    <div class="card">
+      <h2>Puzzle 1 — Warm-Up (2 Players, 2 Positions)</h2>
+      <p style="color:var(--muted);font-size:.9rem;">Assign each player to Point Guard (PG) or Shooting Guard (SG). Each player must play a different position. Maximize the total rating.</p>
+
+      <div class="rating-table-wrap">
+        <table class="rating-table">
+          <thead>
+            <tr>
+              <th class="name-col">Player</th>
+              <th>Point Guard (PG)</th>
+              <th>Shooting Guard (SG)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="name-col">Alpha</td>
+              <td class="rating-high">85</td>
+              <td class="rating-medium">70</td>
+            </tr>
+            <tr>
+              <td class="name-col">Beta</td>
+              <td class="rating-medium">65</td>
+              <td class="rating-high">75</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="assignment-area">
+        <h3>Assign Positions</h3>
+        <div id="p0-assign-rows"></div>
+        <div class="conflict-alert" id="p0-conflict">⚠️ Both players are assigned to the same position! Each player needs a unique position.</div>
+      </div>
+
+      <div class="total-score-box" id="p0-total-box">
+        <div><div class="ts-label">Current Total Rating</div><div class="ts-val" id="p0-total">—</div></div>
+        <div style="font-size:.85rem;color:var(--muted);" id="p0-assign-summary">Make your selections above</div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitPuzzle(0)" id="p0-submit" disabled>Submit Lineup</button>
+
+      <div class="insight-box" id="p0-insight">
+        <h4>Result</h4>
+        <div id="p0-insight-content"></div>
+      </div>
+
+      <div id="p0-combos" style="display:none;margin-top:16px;">
+        <h3>All Possible Lineups</h3>
+        <table class="all-combos-table" id="p0-combos-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PUZZLE 2 -->
+  <div class="puzzle-panel" id="puz-1">
+    <div class="card">
+      <h2>Puzzle 2 — The Comparative Advantage Trap ⚠️</h2>
+      <p style="color:var(--muted);font-size:.9rem;"><strong>Star Player A is better at BOTH positions.</strong> Intuition says put them at their best spot (PG = 100). But is that actually optimal for the team?</p>
+
+      <div class="rating-table-wrap">
+        <table class="rating-table">
+          <thead>
+            <tr>
+              <th class="name-col">Player</th>
+              <th>Point Guard (PG)</th>
+              <th>Shooting Guard (SG)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="name-col">⭐ Star A</td>
+              <td class="rating-high">100</td>
+              <td class="rating-high">98</td>
+            </tr>
+            <tr>
+              <td class="name-col">Role Player B</td>
+              <td class="rating-medium">70</td>
+              <td class="rating-low">60</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="alert alert-warning" style="margin-bottom:12px;">
+        <strong>Intuitive answer:</strong> Star A at PG (her best position: 100). Role Player B at SG (60). Total = 160. <em>But is there a better assignment?</em>
+      </div>
+
+      <div class="assignment-area">
+        <h3>Assign Positions</h3>
+        <div id="p1-assign-rows"></div>
+        <div class="conflict-alert" id="p1-conflict">⚠️ Both players are assigned to the same position! Each player needs a unique position.</div>
+      </div>
+
+      <div class="total-score-box" id="p1-total-box">
+        <div><div class="ts-label">Current Total Rating</div><div class="ts-val" id="p1-total">—</div></div>
+        <div style="font-size:.85rem;color:var(--muted);" id="p1-assign-summary">Make your selections above</div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitPuzzle(1)" id="p1-submit" disabled>Submit Lineup</button>
+
+      <div class="insight-box" id="p1-insight">
+        <h4>The Comparative Advantage Insight</h4>
+        <div id="p1-insight-content"></div>
+      </div>
+
+      <div id="p1-combos" style="display:none;margin-top:16px;">
+        <h3>All Possible Lineups</h3>
+        <table class="all-combos-table" id="p1-combos-table"></table>
+        <div style="margin-top:12px;">
+          <h3>Opportunity Cost Analysis</h3>
+          <table class="opp-cost-table">
+            <thead>
+              <tr><th>Assignment</th><th>Star A gives up (opportunity cost)</th><th>Role B gains at PG vs SG</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Star A → PG (100), Role B → SG (60)</td>
+                <td>Nothing (at her best)</td>
+                <td>B at SG: 60</td>
+              </tr>
+              <tr class="highlight-cell" style="background:#eafaf1;">
+                <td><strong>Star A → SG (98), Role B → PG (70)</strong></td>
+                <td>Star A loses only 2 points (100→98)</td>
+                <td class="highlight-cell">B at PG: 70 (gains +10 vs SG)</td>
+              </tr>
+            </tbody>
+          </table>
+          <p style="font-size:.88rem;color:var(--muted);margin-top:8px;">Moving Star A to SG costs only 2 rating points, but Role B moves to PG (their <em>relatively</em> better position), gaining 10 rating points. Net gain: +8.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PUZZLE 3 -->
+  <div class="puzzle-panel" id="puz-2">
+    <div class="card">
+      <h2>Puzzle 3 — Three Players, Three Positions</h2>
+      <p style="color:var(--muted);font-size:.9rem;">Now assign three players to PG, SG, and SF. Each position must be filled by exactly one player. Find the lineup that maximizes total team rating.</p>
+
+      <div class="rating-table-wrap">
+        <table class="rating-table">
+          <thead>
+            <tr>
+              <th class="name-col">Player</th>
+              <th>PG</th>
+              <th>SG</th>
+              <th>SF</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="name-col">🏀 Maverick</td>
+              <td class="rating-high">88</td>
+              <td class="rating-high">95</td>
+              <td class="rating-low">72</td>
+            </tr>
+            <tr>
+              <td class="name-col">🏀 Rookie</td>
+              <td class="rating-high">75</td>
+              <td class="rating-medium">70</td>
+              <td class="rating-medium">65</td>
+            </tr>
+            <tr>
+              <td class="name-col">🏀 Big</td>
+              <td class="rating-low">40</td>
+              <td class="rating-low">45</td>
+              <td class="rating-high">85</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="assignment-area">
+        <h3>Assign Positions</h3>
+        <div id="p2-assign-rows"></div>
+        <div class="conflict-alert" id="p2-conflict">⚠️ Position conflict! Each position can only be assigned to one player.</div>
+      </div>
+
+      <div class="total-score-box" id="p2-total-box">
+        <div><div class="ts-label">Current Total Rating</div><div class="ts-val" id="p2-total">—</div></div>
+        <div style="font-size:.85rem;color:var(--muted);" id="p2-assign-summary">Assign all three players to different positions</div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitPuzzle(2)" id="p2-submit" disabled>Submit Lineup</button>
+
+      <div class="insight-box" id="p2-insight">
+        <h4>Result</h4>
+        <div id="p2-insight-content"></div>
+      </div>
+
+      <div id="p2-combos" style="display:none;margin-top:16px;">
+        <h3>All 6 Possible Lineups</h3>
+        <table class="all-combos-table" id="p2-combos-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="reveal-trigger" style="display:none;">
+    <button class="btn btn-primary btn-lg" style="width:100%;" onclick="showReveal()">Reveal the Psychology Concept</button>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Comparative Advantage</h3>
+    <p>Even when one player (or country) is absolutely better at everything, total output is maximized by specializing based on <strong>relative</strong> advantage — where you are least bad. In Puzzle 2, Star Player A is better at both positions, but their margin of advantage is small at SG (100 vs 98 = 2 point gap vs. 70 vs 60 = 10 point gap at PG). Releasing PG to Role Player B costs only 2 points but gains 10. This is the same logic behind international trade: even if the US is more efficient at making both wheat and cloth than another country, both benefit from specializing in what each does <em>relatively</em> better.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a class="btn btn-outline" href="28-pot-odds.html">← Prev</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 29 of 31</span>
+    <a class="btn btn-primary" href="../activities/30-condition-guessing.html">Next →</a>
+  </div>
+</div>
+
+<script>
+// ── Puzzle Definitions ──
+const puzzles = [
+  {
+    // Puzzle 0: 2 players, 2 positions
+    players: ['Alpha', 'Beta'],
+    positions: ['PG', 'SG'],
+    ratings: [
+      { PG: 85, SG: 70 },   // Alpha
+      { PG: 65, SG: 75 },   // Beta
+    ],
+    optimalTotal: 160,
+    optimalAssign: ['PG', 'SG'], // Alpha→PG, Beta→SG
+    intuitive: ['PG', 'SG'],
+    intuitiveTotal: 160,
+    combos: [
+      { assign: ['PG','SG'], label: 'Alpha-PG, Beta-SG' },
+      { assign: ['SG','PG'], label: 'Alpha-SG, Beta-PG' },
+    ],
+  },
+  {
+    // Puzzle 1: 2 players, 2 positions — THE TRAP
+    players: ['⭐ Star A', 'Role Player B'],
+    positions: ['PG', 'SG'],
+    ratings: [
+      { PG: 100, SG: 98 },  // Star A
+      { PG: 70,  SG: 60 },  // Role B
+    ],
+    optimalTotal: 168,
+    optimalAssign: ['SG', 'PG'], // Star A → SG (98), Role B → PG (70)
+    intuitive: ['PG', 'SG'],
+    intuitiveTotal: 160,
+    combos: [
+      { assign: ['PG','SG'], label: 'Star A-PG, Role B-SG', intuitive: true },
+      { assign: ['SG','PG'], label: 'Star A-SG, Role B-PG', optimal: true },
+    ],
+  },
+  {
+    // Puzzle 2: 3 players, 3 positions
+    players: ['Maverick', 'Rookie', 'Big'],
+    positions: ['PG', 'SG', 'SF'],
+    ratings: [
+      { PG: 88, SG: 95, SF: 72 }, // Maverick
+      { PG: 75, SG: 70, SF: 65 }, // Rookie
+      { PG: 40, SG: 45, SF: 85 }, // Big
+    ],
+    optimalTotal: 255,
+    optimalAssign: ['SG', 'PG', 'SF'], // Maverick-SG(95), Rookie-PG(75), Big-SF(85)
+    intuitive: ['SG', 'PG', 'SF'],
+    intuitiveTotal: 255,
+    combos: null, // computed
+  },
+];
+
+// Pre-compute puzzle 2 combos
+function p2Combos() {
+  const p = puzzles[2];
+  const perms = [
+    ['PG','SG','SF'], ['PG','SF','SG'],
+    ['SG','PG','SF'], ['SG','SF','PG'],
+    ['SF','PG','SG'], ['SF','SG','PG'],
+  ];
+  return perms.map(assign => {
+    const total = assign.reduce((sum, pos, i) => sum + p.ratings[i][pos], 0);
+    return {
+      assign,
+      label: p.players.map((pl, i) => `${pl}→${assign[i]}`).join(', '),
+      total,
+      optimal: total === 255,
+      intuitive: false,
+    };
+  }).sort((a, b) => b.total - a.total);
+}
+puzzles[2].combos = p2Combos();
+
+// ── State ──
+const state = puzzles.map(p => ({
+  assign: new Array(p.players.length).fill(null),
+  submitted: false,
+}));
+
+const solvedPuzzles = [false, false, false];
+
+// ── Tab switching ──
+function switchPuzzle(n) {
+  document.querySelectorAll('.puzzle-tab').forEach((t, i) => t.classList.toggle('active', i === n));
+  document.querySelectorAll('.puzzle-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+}
+
+// ── Render assignment rows ──
+function renderAssignRows(pIdx) {
+  const p = puzzles[pIdx];
+  const container = document.getElementById('p' + pIdx + '-assign-rows');
+  container.innerHTML = p.players.map((player, playerIdx) => {
+    return `<div class="player-assign-row">
+      <div class="pa-name">${player}<div class="pa-label">Ratings: ${p.positions.map(pos => `${pos}: ${p.ratings[playerIdx][pos]}`).join(' | ')}</div></div>
+      <div class="pos-btn-group">
+        ${p.positions.map(pos => `<button class="pos-btn" id="pb-${pIdx}-${playerIdx}-${pos}" onclick="selectPosition(${pIdx}, ${playerIdx}, '${pos}')">${pos}</button>`).join('')}
+      </div>
+      <div class="pa-rating-preview" id="pr-${pIdx}-${playerIdx}"></div>
+    </div>`;
+  }).join('');
+}
+
+function selectPosition(pIdx, playerIdx, pos) {
+  if (state[pIdx].submitted) return;
+  const p = puzzles[pIdx];
+
+  // Toggle: if already selected, deselect
+  if (state[pIdx].assign[playerIdx] === pos) {
+    state[pIdx].assign[playerIdx] = null;
+  } else {
+    state[pIdx].assign[playerIdx] = pos;
+  }
+
+  updateAssignUI(pIdx);
+}
+
+function updateAssignUI(pIdx) {
+  const p = puzzles[pIdx];
+  const assign = state[pIdx].assign;
+
+  // Update button states
+  p.players.forEach((player, playerIdx) => {
+    const selectedPos = assign[playerIdx];
+    p.positions.forEach(pos => {
+      const btn = document.getElementById(`pb-${pIdx}-${playerIdx}-${pos}`);
+      if (!btn) return;
+      btn.className = 'pos-btn';
+      if (selectedPos === pos) btn.classList.add('selected');
+    });
+    // Show rating preview
+    const preview = document.getElementById(`pr-${pIdx}-${playerIdx}`);
+    if (preview) {
+      preview.textContent = selectedPos ? `Rating: ${p.ratings[playerIdx][selectedPos]}` : '';
+    }
+  });
+
+  // Check for conflicts (two players same position)
+  const assigned = assign.filter(a => a !== null);
+  const hasConflict = assigned.length !== new Set(assigned).size;
+  const conflictEl = document.getElementById('p' + pIdx + '-conflict');
+  if (conflictEl) conflictEl.style.display = hasConflict ? 'block' : 'none';
+
+  // Highlight conflicting buttons
+  const posCounts = {};
+  assign.forEach(pos => { if (pos) posCounts[pos] = (posCounts[pos] || 0) + 1; });
+  p.players.forEach((_, playerIdx) => {
+    const pos = assign[playerIdx];
+    if (pos && posCounts[pos] > 1) {
+      const btn = document.getElementById(`pb-${pIdx}-${playerIdx}-${pos}`);
+      if (btn) { btn.className = 'pos-btn conflict'; }
+    }
+  });
+
+  // Calculate total (only if all assigned and no conflict)
+  const allAssigned = assign.every(a => a !== null);
+  const totalBox = document.getElementById('p' + pIdx + '-total-box');
+  const totalEl = document.getElementById('p' + pIdx + '-total');
+  const summaryEl = document.getElementById('p' + pIdx + '-assign-summary');
+
+  if (allAssigned && !hasConflict) {
+    const total = assign.reduce((sum, pos, i) => sum + p.ratings[i][pos], 0);
+    totalEl.textContent = total;
+    summaryEl.textContent = p.players.map((pl, i) => `${pl} → ${assign[i]} (${p.ratings[i][assign[i]]})`).join(' | ');
+    totalBox.className = 'total-score-box ' + (total === p.optimalTotal ? 'optimal' : 'suboptimal');
+    document.getElementById('p' + pIdx + '-submit').disabled = false;
+  } else {
+    totalEl.textContent = allAssigned ? '⚠️ Conflict' : '—';
+    summaryEl.textContent = allAssigned && hasConflict ? 'Fix the position conflict above' : 'Assign all players to different positions';
+    totalBox.className = 'total-score-box';
+    document.getElementById('p' + pIdx + '-submit').disabled = true;
+  }
+}
+
+function submitPuzzle(pIdx) {
+  const p = puzzles[pIdx];
+  const assign = state[pIdx].assign;
+  const total = assign.reduce((sum, pos, i) => sum + p.ratings[i][pos], 0);
+  const isOptimal = total === p.optimalTotal;
+
+  state[pIdx].submitted = true;
+  document.getElementById('p' + pIdx + '-submit').disabled = true;
+
+  // Disable all buttons
+  p.players.forEach((_, playerIdx) => {
+    p.positions.forEach(pos => {
+      const btn = document.getElementById(`pb-${pIdx}-${playerIdx}-${pos}`);
+      if (btn) btn.disabled = true;
+    });
+  });
+
+  const insight = document.getElementById('p' + pIdx + '-insight');
+  const insightContent = document.getElementById('p' + pIdx + '-insight-content');
+
+  insight.classList.add('show');
+
+  if (pIdx === 0) {
+    insightContent.innerHTML = isOptimal
+      ? `<p><strong>✅ Correct! Total = ${total}.</strong> Alpha at PG (85), Beta at SG (75) = 160. This is the optimal lineup because putting Alpha at SG (70) and Beta at PG (65) only yields 135. Good warm-up — here the player's best individual position also happens to maximize the team total.</p>`
+      : `<p><strong>Your total: ${total}.</strong> The optimal assignment is Alpha → PG (85) + Beta → SG (75) = 160. Try the other arrangement to see it yields only 135.</p>`;
+  } else if (pIdx === 1) {
+    if (isOptimal) {
+      insightContent.innerHTML = `<p><strong>✅ You found it!</strong> Total = ${total}. Star A at SG (98) + Role B at PG (70) = 168. This beats the "intuitive" answer of Star A at PG (160) by 8 points!</p>
+        <p style="margin-top:8px;"><strong>Key insight:</strong> Star A is better at both positions, but their edge at SG (100 vs 98 = only 2 points better than their SG rating) is small. Role Player B is much less worse at PG (70) than at SG (60). By moving Star A to SG, you only lose 2 points but Role B gains 10 at their relatively better position.</p>`;
+    } else {
+      insightContent.innerHTML = `<p><strong>Your total: ${total}.</strong> You picked the intuitive answer! But there's a better lineup. <strong>Hint:</strong> Star A loses almost nothing by playing SG instead of PG — look at the gap. Meanwhile, what's Role Player B's relatively better position?</p>`;
+    }
+  } else {
+    insightContent.innerHTML = isOptimal
+      ? `<p><strong>✅ Optimal lineup found! Total = ${total}.</strong> Maverick → SG (95) + Rookie → PG (75) + Big → SF (85) = 255. This maximizes the team's total output.</p>
+         <p style="margin-top:8px;">Big <em>must</em> play SF — that's their only strong position (85). Given Big is at SF, Maverick should play his best remaining position (SG = 95), leaving Rookie at PG (75). Comparative advantage guides us naturally here.</p>`
+      : `<p><strong>Your total: ${total}.</strong> Not the maximum. Hint: Big's comparative advantage is clearly SF (85 vs 40 and 45). Lock Big into SF first, then optimize the remaining two players.</p>`;
+  }
+
+  // Show combos table
+  document.getElementById('p' + pIdx + '-combos').style.display = 'block';
+  renderCombosTable(pIdx);
+
+  solvedPuzzles[pIdx] = true;
+  document.getElementById('ptab-' + pIdx).classList.add('solved');
+  checkAllDone();
+}
+
+function renderCombosTable(pIdx) {
+  const p = puzzles[pIdx];
+  const table = document.getElementById('p' + pIdx + '-combos-table');
+  const combos = p.combos;
+
+  // Build header
+  const posHeaders = p.positions.map(pos => `<th>${pos}</th>`).join('');
+  let html = `<thead><tr><th>Lineup</th>${posHeaders}<th>Total</th><th>Notes</th></tr></thead><tbody>`;
+
+  combos.forEach(combo => {
+    const total = combo.total !== undefined ? combo.total :
+      combo.assign.reduce((sum, pos, i) => sum + p.ratings[i][pos], 0);
+    const isOptimal = total === p.optimalTotal;
+    const isIntuitive = pIdx === 1 && JSON.stringify(combo.assign) === JSON.stringify(p.intuitive);
+    const rowClass = isOptimal ? 'best-row' : (isIntuitive ? 'intuitive-row' : '');
+    const ratingCells = combo.assign.map((pos, i) => `<td>${p.ratings[i][pos]}</td>`).join('');
+    const notes = isOptimal ? '✅ Optimal' : (isIntuitive ? '⚠️ Intuitive (suboptimal)' : '');
+    html += `<tr class="${rowClass}"><td>${combo.label}</td>${ratingCells}<td><strong>${total}</strong></td><td>${notes}</td></tr>`;
+  });
+
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+function checkAllDone() {
+  if (solvedPuzzles.every(Boolean)) {
+    document.getElementById('reveal-trigger').style.display = 'block';
+    document.getElementById('reveal-trigger').scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+function showReveal() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Init ──
+puzzles.forEach((_, i) => renderAssignRows(i));
+</script>
+</body>
+</html>

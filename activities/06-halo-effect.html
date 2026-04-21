@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo/Scenario Ratings — The Halo Effect</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .version-badge {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 30px;
+      font-size: .88rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .version-a { background: var(--primary); color: #fff; }
+    .version-b { background: var(--muted); color: #fff; }
+
+    .photo-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #eef2ff;
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .photo-box .photo-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+    .photo-box .photo-info strong { display: block; font-size: 1rem; color: var(--primary); }
+    .photo-box .photo-info span { font-size: .88rem; color: var(--muted); }
+
+    .scenario-box {
+      background: var(--light-bg);
+      border-left: 4px solid var(--border);
+      border-radius: 0 10px 10px 0;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      font-size: 1rem;
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .star-rating {
+      display: flex;
+      gap: 8px;
+      margin: 16px 0 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .star-rating label {
+      font-size: .88rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 8px;
+      white-space: nowrap;
+    }
+    .star-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .15s;
+      color: var(--muted);
+    }
+    .star-btn:hover { border-color: var(--warning); background: #fff9e6; }
+    .star-btn.selected { border-color: var(--warning); background: #fff3cc; color: #856404; }
+
+    .rating-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: .78rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      padding: 0 2px;
+    }
+
+    .scenario-counter {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 12px;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .sdot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .sdot.done { background: var(--primary); }
+    .sdot.current { background: var(--accent); }
+
+    .comparison-bars { margin: 16px 0; }
+    .bar-row { margin-bottom: 14px; }
+    .bar-row .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .88rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .bar-fill {
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding-left: 10px;
+      font-size: .85rem;
+      font-weight: 700;
+      color: #fff;
+      transition: width .6s ease;
+    }
+    .bar-a { background: var(--primary); }
+    .bar-b { background: var(--muted); }
+    .bar-yours { background: var(--accent); }
+
+    .reveal-version {
+      background: #fff9e6;
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 16px 0;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 6 of 31</div>
+  <h1>Photo/Scenario Ratings — The Halo Effect</h1>
+  <div class="category">Cognitive Bias Activities</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>The Task:</strong> You will read 8 short scenarios about a student's behavior. Rate each one from <strong>1 (very negative)</strong> to <strong>5 (very positive)</strong> based on your impression of the student's intentions.</p>
+    <p>Try to rate each scenario honestly and independently.</p>
+  </div>
+
+  <div id="version-display" style="margin-bottom:20px;text-align:center;"></div>
+  <div class="progress-dots" id="progress-dots" style="justify-content:center;"></div>
+
+  <div class="card" id="scenario-card"></div>
+  <div id="results-area" style="display:none;"></div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Concept Revealed: The Halo Effect</h3>
+    <p><strong>The Halo Effect</strong> — Students who saw an attractive photo description rated the EXACT SAME behaviors significantly more charitably (avg: 3.8/5) than those who didn't (avg: 2.6/5). A positive first impression creates a "halo" that influences how we judge everything else about that person. This is why attractiveness, confidence, and first impressions have outsized effects on our judgments.</p>
+    <p style="margin-top:10px;color:var(--muted);font-size:.88rem;">Edward Thorndike first described the halo effect in 1920 after noticing military officers rated soldiers high (or low) across all traits based on a single positive (or negative) impression. The effect is pervasive: it influences hiring decisions, teacher grading, courtroom judgments, and how we interpret social media profiles.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a href="05-anchoring.html" class="btn btn-outline">← Anchoring Effect</a>
+    <a href="../activities/07-drm-word-list.html" class="btn btn-primary">Next Activity →</a>
+  </div>
+
+</div>
+
+<script>
+  const version = Math.random() < 0.5 ? 'A' : 'B';
+
+  const names = ['Alex', 'Jordan', 'Sam', 'Riley', 'Casey', 'Morgan', 'Drew', 'Avery'];
+
+  const scenarios = [
+    "borrowed class notes from a friend and kept them for two weeks without returning them.",
+    "was 10 minutes late to a group project meeting.",
+    "forgot to credit a classmate's idea in a presentation.",
+    "talked while the teacher was explaining an important concept.",
+    "didn't clean up their supplies after a lab.",
+    "took the last piece of pizza at a class party without checking if others wanted it.",
+    "didn't hold the door open for someone walking right behind them.",
+    "gave a slightly wrong answer during a class discussion and didn't correct it."
+  ];
+
+  const ratings = new Array(scenarios.length).fill(null);
+  let current = 0;
+
+  function init() {
+    const vEl = document.getElementById('version-display');
+    if (version === 'A') {
+      vEl.innerHTML = `<span class="version-badge version-a">Version A — With Photo</span>`;
+    } else {
+      vEl.innerHTML = `<span class="version-badge version-b">Version B — No Photo</span>`;
+    }
+    renderDots();
+    renderScenario();
+  }
+
+  function renderDots() {
+    document.getElementById('progress-dots').innerHTML = scenarios.map((_, i) => {
+      let cls = 'sdot';
+      if (i < current) cls += ' done';
+      else if (i === current) cls += ' current';
+      return `<div class="${cls}"></div>`;
+    }).join('');
+  }
+
+  function renderScenario() {
+    const name = names[current];
+    const scenario = scenarios[current];
+
+    let photoHTML = '';
+    if (version === 'A') {
+      photoHTML = `
+        <div class="photo-box">
+          <div class="photo-avatar">😊</div>
+          <div class="photo-info">
+            <strong>${name}</strong>
+            <span>📸 Described as: friendly, attractive, well-dressed appearance</span>
+          </div>
+        </div>`;
+    } else {
+      photoHTML = `<p style="font-weight:700;font-size:1rem;color:var(--primary);margin-bottom:12px;">Student: <strong>${name}</strong></p>`;
+    }
+
+    document.getElementById('scenario-card').innerHTML = `
+      <div class="scenario-counter">Scenario ${current + 1} of ${scenarios.length}</div>
+      ${photoHTML}
+      <div class="scenario-box">
+        <strong>${name}</strong> ${scenario}
+      </div>
+      <div class="rating-labels">
+        <span>1 — Very negative</span>
+        <span>3 — Neutral</span>
+        <span>5 — Very positive</span>
+      </div>
+      <div class="star-rating" id="star-row">
+        <label>Your rating:</label>
+        ${[1,2,3,4,5].map(n => `
+          <button class="star-btn" data-val="${n}" onclick="selectRating(${n})">
+            ${n}
+          </button>`).join('')}
+      </div>
+      <div id="rating-feedback" style="min-height:20px;margin-bottom:4px;"></div>
+      <button class="btn btn-primary" id="next-btn" onclick="submitRating()" disabled style="margin-top:8px;">
+        ${current < scenarios.length - 1 ? 'Next Scenario →' : 'See Results'}
+      </button>`;
+  }
+
+  let selectedRating = null;
+
+  function selectRating(val) {
+    selectedRating = val;
+    document.querySelectorAll('.star-btn').forEach(btn => {
+      btn.classList.toggle('selected', parseInt(btn.dataset.val) === val);
+    });
+    document.getElementById('next-btn').disabled = false;
+    document.getElementById('rating-feedback').innerHTML =
+      `<span style="font-size:.88rem;color:var(--muted);">You selected: <strong>${val}/5</strong></span>`;
+  }
+
+  function submitRating() {
+    if (selectedRating === null) return;
+    ratings[current] = selectedRating;
+    selectedRating = null;
+    current++;
+    renderDots();
+    if (current < scenarios.length) {
+      renderScenario();
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults() {
+    document.getElementById('scenario-card').style.display = 'none';
+
+    const yourAvg = ratings.reduce((s, v) => s + v, 0) / ratings.length;
+    const classAvg = version === 'A' ? 3.8 : 2.6;
+    const otherAvg = version === 'A' ? 2.6 : 3.8;
+    const otherVersion = version === 'A' ? 'B (no photo)' : 'A (with photo)';
+    const yourVersion = version === 'A' ? 'A (with photo)' : 'B (no photo)';
+
+    const tableRows = scenarios.map((s, i) => {
+      const name = names[i];
+      return `<tr>
+        <td style="font-size:.85rem;"><strong>${name}</strong> ${s.length > 55 ? s.substring(0,55)+'…' : s}</td>
+        <td style="text-align:center;font-weight:700;">${ratings[i]}/5</td>
+      </tr>`;
+    }).join('');
+
+    // Bar widths: out of 5, scale to 100%
+    const yourPct   = (yourAvg / 5 * 100).toFixed(1);
+    const classPct  = (classAvg / 5 * 100).toFixed(1);
+    const otherPct  = (otherAvg / 5 * 100).toFixed(1);
+
+    const diff = Math.abs(3.8 - 2.6).toFixed(1);
+
+    document.getElementById('results-area').style.display = 'block';
+    document.getElementById('results-area').innerHTML = `
+      <div class="card">
+        <h2 style="margin-bottom:16px;">Your Results</h2>
+        <div class="reveal-version">
+          You were in <strong>Version ${yourVersion}</strong>.
+          Your average rating: <strong>${yourAvg.toFixed(2)} / 5</strong>
+        </div>
+
+        <div class="comparison-bars">
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>Your rating (Version ${version})</span>
+              <span>${yourAvg.toFixed(2)}/5</span>
+            </div>
+            <div class="bar-fill bar-yours" style="width:${yourPct}%;">${yourAvg.toFixed(2)}</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>Simulated class avg — Version A (with photo)</span>
+              <span>3.8/5</span>
+            </div>
+            <div class="bar-fill bar-a" style="width:${classPct}%;">3.8</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>Simulated class avg — Version B (no photo)</span>
+              <span>2.6/5</span>
+            </div>
+            <div class="bar-fill bar-b" style="width:${otherPct}%;">2.6</div>
+          </div>
+        </div>
+
+        <div class="alert alert-info">
+          The exact same 8 behaviors — rated <strong>${diff} points higher on average</strong> when participants saw a "friendly, attractive" photo description. The only difference was that one word: appearance.
+        </div>
+
+        <table style="margin-top:16px;">
+          <thead><tr><th>Scenario</th><th>Your Rating</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>`;
+
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  init();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Monty Hall Problem — Loss Aversion</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .door-grid { display: flex; gap: 20px; justify-content: center; margin: 24px 0; }
+    .door-card {
+      width: 130px;
+      height: 160px;
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .2s;
+      background: var(--card-bg);
+      font-size: 3rem;
+      position: relative;
+    }
+    .door-card:hover:not(.disabled) { border-color: var(--primary); transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,.13); }
+    .door-card.selected { border-color: var(--primary); background: #eef2ff; }
+    .door-card.revealed-goat { border-color: var(--accent); background: #fff0f0; cursor: default; }
+    .door-card.winner-reveal { border-color: #27ae60; background: #eafaf1; cursor: default; }
+    .door-card.loser-reveal { border-color: var(--accent); background: #fff0f0; cursor: default; }
+    .door-card.disabled { cursor: default; }
+    .door-label {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 10px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .phase-label {
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .action-buttons { display: flex; gap: 16px; justify-content: center; margin: 16px 0; }
+    .round-indicator {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .round-dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .round-dot.done { background: var(--primary); }
+    .round-dot.current { background: var(--accent); }
+    .summary-table td:first-child { font-weight: 700; }
+    .pct { font-size: .85rem; color: var(--muted); margin-left: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 2 of 31</div>
+  <h1>The Monty Hall Problem — Loss Aversion</h1>
+  <div class="category">Cognitive Bias Activities</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>The Setup:</strong> There are 3 doors. A prize is hidden behind one of them.</p>
+    <p>You pick a door. Then the host (who knows where the prize is) opens a <em>different</em> door — always one that has no prize. You then decide: <strong>STAY</strong> with your original choice or <strong>SWITCH</strong> to the remaining door.</p>
+    <p>Play 5 rounds and track your results. Does staying or switching win more often?</p>
+  </div>
+
+  <div class="card">
+    <div class="round-indicator" id="round-dots"></div>
+
+    <div class="stat-row">
+      <div class="stat-box"><div class="val" id="stat-round">1</div><div class="lbl">Round</div></div>
+      <div class="stat-box"><div class="val" id="stat-stay-wins">0</div><div class="lbl">Stay Wins</div></div>
+      <div class="stat-box"><div class="val" id="stat-switch-wins">0</div><div class="lbl">Switch Wins</div></div>
+      <div class="stat-box"><div class="val" id="stat-total">0</div><div class="lbl">Total Wins</div></div>
+    </div>
+
+    <div id="game-area">
+      <div class="phase-label" id="phase-label">Pick a door to begin Round 1</div>
+      <div class="door-grid" id="door-grid"></div>
+      <div id="action-area"></div>
+      <div id="round-feedback"></div>
+    </div>
+
+    <div id="game-over" style="display:none;"></div>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Concept Revealed: Loss Aversion</h3>
+    <p><strong>Loss Aversion</strong> — Most people STAY with their original pick even though switching wins 2/3 of the time. Why? Because switching means "giving up" what you already "have" — and the psychological pain of losing something you own feels stronger than the potential gain of switching. The math is clear: always switch. But loss aversion makes it feel wrong.</p>
+    <p style="margin-top:10px;color:var(--muted);font-size:.88rem;">When you first pick, you have a 1/3 chance of being right. The host's reveal doesn't change your door — it concentrates all the remaining probability (2/3) onto the other door. Switching captures that 2/3 probability.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a href="01-confirmation-bias.html" class="btn btn-outline">← Confirmation Bias</a>
+    <a href="03-lottery-box.html" class="btn btn-primary">Next: Lottery Box →</a>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL_ROUNDS = 5;
+  const state = {
+    round: 1,
+    phase: 'pick',      // pick | decide | result
+    prizeDoor: null,
+    pickedDoor: null,
+    revealedDoor: null,
+    stayCount: 0,
+    switchCount: 0,
+    stayWins: 0,
+    switchWins: 0,
+    totalWins: 0,
+    history: []
+  };
+
+  function rand(n) { return Math.floor(Math.random() * n); }
+
+  function startRound() {
+    state.phase = 'pick';
+    state.prizeDoor = rand(3);
+    state.pickedDoor = null;
+    state.revealedDoor = null;
+    renderDoors();
+    renderDots();
+    document.getElementById('action-area').innerHTML = '';
+    document.getElementById('round-feedback').innerHTML = '';
+    document.getElementById('phase-label').textContent = `Pick a door — Round ${state.round} of ${TOTAL_ROUNDS}`;
+    updateStats();
+  }
+
+  function renderDoors() {
+    const grid = document.getElementById('door-grid');
+    grid.innerHTML = [0,1,2].map(i => {
+      let emoji = '🚪';
+      let cls = '';
+      let label = `Door ${i + 1}`;
+
+      if (state.phase === 'decide') {
+        if (i === state.revealedDoor) { emoji = '🐐'; cls = 'revealed-goat disabled'; }
+        else if (i === state.pickedDoor) { cls = 'selected disabled'; }
+        else { cls = ''; } // the other available door
+      } else if (state.phase === 'result') {
+        if (i === state.prizeDoor) { emoji = '🏆'; cls = 'winner-reveal disabled'; }
+        else { emoji = '🐐'; cls = 'loser-reveal disabled'; }
+        if (i === state.pickedDoor) label = `Door ${i+1} (Your pick)`;
+      }
+
+      const clickable = state.phase === 'pick' || (state.phase === 'decide' && i !== state.revealedDoor && i !== state.pickedDoor);
+      return `<div class="door-card ${cls}" data-door="${i}" onclick="handleDoorClick(${i})" style="${!clickable && state.phase!=='decide' ? '' : ''}">
+        <span>${emoji}</span>
+        <div class="door-label">${label}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function handleDoorClick(door) {
+    if (state.phase === 'pick') {
+      state.pickedDoor = door;
+      state.phase = 'decide';
+
+      // Host reveals a non-prize, non-picked door
+      const options = [0,1,2].filter(d => d !== door && d !== state.prizeDoor);
+      state.revealedDoor = options[rand(options.length)];
+
+      renderDoors();
+      document.getElementById('phase-label').textContent = `Host reveals Door ${state.revealedDoor + 1} — it has a goat! Now choose:`;
+      document.getElementById('action-area').innerHTML = `
+        <div class="action-buttons">
+          <button class="btn btn-primary btn-lg" onclick="makeChoice('stay')">🔒 STAY with Door ${state.pickedDoor + 1}</button>
+          <button class="btn btn-accent btn-lg" onclick="makeChoice('switch')">🔀 SWITCH</button>
+        </div>`;
+    }
+  }
+
+  function makeChoice(choice) {
+    let finalDoor;
+    if (choice === 'stay') {
+      finalDoor = state.pickedDoor;
+      state.stayCount++;
+    } else {
+      finalDoor = [0,1,2].find(d => d !== state.pickedDoor && d !== state.revealedDoor);
+      state.switchCount++;
+    }
+
+    const won = finalDoor === state.prizeDoor;
+    if (won) {
+      state.totalWins++;
+      if (choice === 'stay') state.stayWins++;
+      else state.switchWins++;
+    }
+
+    state.history.push({ round: state.round, choice, won, finalDoor, prizeDoor: state.prizeDoor });
+    state.phase = 'result';
+    state.pickedDoor = finalDoor;
+
+    renderDoors();
+    document.getElementById('action-area').innerHTML = '';
+    document.getElementById('phase-label').textContent = won ? '🏆 You won!' : '🐐 No prize this time.';
+
+    const choiceText = choice === 'stay' ? `stayed with Door ${finalDoor + 1}` : `switched to Door ${finalDoor + 1}`;
+    document.getElementById('round-feedback').innerHTML = `
+      <div class="alert alert-${won ? 'success' : 'danger'}">
+        You ${choiceText}. ${won ? 'The prize WAS behind your door — you win!' : `The prize was behind Door ${state.prizeDoor + 1} — no prize.`}
+      </div>`;
+
+    updateStats();
+
+    setTimeout(() => {
+      if (state.round < TOTAL_ROUNDS) {
+        state.round++;
+        startRound();
+      } else {
+        showSummary();
+      }
+    }, 2200);
+  }
+
+  function renderDots() {
+    const wrap = document.getElementById('round-dots');
+    wrap.innerHTML = Array.from({length: TOTAL_ROUNDS}, (_, i) => {
+      let cls = 'round-dot';
+      if (i + 1 < state.round) cls += ' done';
+      else if (i + 1 === state.round) cls += ' current';
+      return `<div class="${cls}"></div>`;
+    }).join('');
+  }
+
+  function updateStats() {
+    document.getElementById('stat-round').textContent = Math.min(state.round, TOTAL_ROUNDS);
+    document.getElementById('stat-stay-wins').textContent = state.stayWins;
+    document.getElementById('stat-switch-wins').textContent = state.switchWins;
+    document.getElementById('stat-total').textContent = state.totalWins;
+  }
+
+  function showSummary() {
+    document.getElementById('game-area').style.display = 'none';
+    const stayTotal = state.stayCount;
+    const switchTotal = state.switchCount;
+    const stayWinPct = stayTotal ? Math.round(state.stayWins / stayTotal * 100) : 0;
+    const switchWinPct = switchTotal ? Math.round(state.switchWins / switchTotal * 100) : 0;
+
+    document.getElementById('game-over').style.display = 'block';
+    document.getElementById('game-over').innerHTML = `
+      <h2 style="margin-bottom:16px;">Game Over — Your Results</h2>
+      <div class="stat-row">
+        <div class="stat-box"><div class="val">${TOTAL_ROUNDS}</div><div class="lbl">Rounds Played</div></div>
+        <div class="stat-box"><div class="val">${state.stayWins}/${stayTotal}</div><div class="lbl">Stay Wins</div></div>
+        <div class="stat-box"><div class="val">${state.switchWins}/${switchTotal}</div><div class="lbl">Switch Wins</div></div>
+        <div class="stat-box"><div class="val">${state.totalWins}</div><div class="lbl">Total Wins</div></div>
+      </div>
+      <table>
+        <thead><tr><th>Strategy</th><th>Times Used</th><th>Wins</th><th>Win Rate</th><th>Expected Rate</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>STAY</td>
+            <td>${stayTotal}</td>
+            <td>${state.stayWins}</td>
+            <td>${stayWinPct}%</td>
+            <td><strong>~33%</strong></td>
+          </tr>
+          <tr>
+            <td>SWITCH</td>
+            <td>${switchTotal}</td>
+            <td>${state.switchWins}</td>
+            <td>${switchWinPct}%</td>
+            <td><strong>~67%</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="alert alert-info" style="margin-top:12px;">
+        <strong>The Math:</strong> Switching wins about 2 out of 3 times in the long run. The math is definitive — but loss aversion makes us want to hold on to our original choice.
+      </div>`;
+
+    renderDots();
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Init
+  startRound();
+</script>
+
+</body>
+</html>

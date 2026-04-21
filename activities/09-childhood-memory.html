@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Impossible Memories — Shaw's Early Memory Activity</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .step-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: .85rem;
+      flex-shrink: 0;
+    }
+
+    .step-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 28px;
+    }
+    .step-content { flex: 1; }
+    .step-content label {
+      display: block;
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .slider-row { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--primary); }
+    .slider-val {
+      min-width: 44px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.4rem;
+      color: var(--primary);
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      transition: all .18s;
+    }
+    .checkbox-label:hover { border-color: var(--primary); background: #f0f3ff; }
+    .checkbox-label input[type="checkbox"] { accent-color: var(--primary); margin-top: 3px; transform: scale(1.3); flex-shrink: 0; }
+    .checkbox-label span { font-size: .95rem; line-height: 1.5; }
+
+    .shaw-finding {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .shaw-finding:last-child { border-bottom: none; }
+    .shaw-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .shaw-text { flex: 1; }
+    .shaw-text strong { display: block; font-size: .95rem; color: var(--text); }
+    .shaw-text span { font-size: .88rem; color: var(--muted); }
+
+    .analysis-age-bar {
+      height: 12px;
+      border-radius: 99px;
+      background: var(--border);
+      margin: 8px 0;
+      overflow: hidden;
+    }
+    .analysis-age-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .6s ease;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 9 of 31</div>
+  <h1>Impossible Memories — Shaw's Early Memory Activity</h1>
+  <div class="category">False Memory Experiments</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE 0: Form -->
+  <div class="phase active" id="phase-form">
+    <div class="instructions">
+      <p><strong>Instructions:</strong> Think back to your earliest childhood memory. You will write it down, estimate your age, and rate your confidence.</p>
+      <p>Be as honest as possible — there are no right or wrong answers. This activity is about psychology, not memory testing.</p>
+    </div>
+
+    <div class="card">
+      <h2>Your Earliest Memory</h2>
+
+      <!-- Step 1 -->
+      <div class="step-row">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <label for="memory-text">Describe your earliest childhood memory in as much detail as you can remember. What happened? Who was there? What do you see, hear, or feel?</label>
+          <textarea id="memory-text" rows="5" placeholder="Write your memory here..."></textarea>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-row">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <label for="memory-age">How old were you in this memory? <span style="color:var(--muted);font-weight:400;">(your best estimate)</span></label>
+          <div style="max-width:200px;">
+            <input type="number" id="memory-age" placeholder="e.g. 4" min="0" max="18" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-row">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <label>How confident are you that this memory is accurate?</label>
+          <div class="slider-row">
+            <span style="font-size:.88rem;color:var(--muted);">Very unsure</span>
+            <input type="range" id="confidence-slider" min="1" max="10" value="5"
+              oninput="document.getElementById('conf-val').textContent=this.value" />
+            <span style="font-size:.88rem;color:var(--muted);">Certain</span>
+            <div class="slider-val" id="conf-val">5</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:2px;">
+            <span>1 – Very unsure</span><span>10 – Completely certain</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step-row">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <label style="margin-bottom:10px;">Do you have photos, videos, or have heard stories from family about this event?</label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="has-evidence" />
+            <span>Yes — I have seen photos, watched videos, or been told stories about this event by family members.</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="form-error" style="margin-bottom:12px;"></div>
+      <button class="btn btn-accent btn-lg" onclick="analyzeMemory()">Analyze My Memory</button>
+    </div>
+  </div>
+
+  <!-- PHASE 1: Results -->
+  <div class="phase" id="phase-results">
+
+    <div id="age-alert"></div>
+    <div id="evidence-alert"></div>
+
+    <div class="card">
+      <h2>Your Memory Profile</h2>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="val" id="result-age">—</div>
+          <div class="lbl">Your Estimated Age</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="result-confidence">—</div>
+          <div class="lbl">Confidence (1–10)</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="result-evidence">—</div>
+          <div class="lbl">Has Photos/Stories</div>
+        </div>
+      </div>
+      <div id="age-bar-section" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>What Julia Shaw's Research Found</h2>
+      <div class="shaw-finding">
+        <div class="shaw-icon">3.5</div>
+        <div class="shaw-text">
+          <strong>Average earliest memory: age 3.5</strong>
+          <span>Most people's genuine earliest episodic memories begin around age 3–4. Earlier than that, the brain simply cannot form the kind of memories you can consciously recall.</span>
+        </div>
+      </div>
+      <div class="shaw-finding">
+        <div class="shaw-icon">!</div>
+        <div class="shaw-text">
+          <strong>Many people report "memories" from before age 2 — neurologically impossible</strong>
+          <span>The hippocampus (required for long-term episodic memory) is not mature enough before age 2–3. This is called infantile amnesia. Any "memory" from before age 2 must be something else — a story, a dream, or a construction.</span>
+        </div>
+      </div>
+      <div class="shaw-finding">
+        <div class="shaw-icon">≠</div>
+        <div class="shaw-text">
+          <strong>High confidence does NOT equal accuracy</strong>
+          <span>Shaw's research on "memory hacking" showed that people can be made to believe they committed crimes that never happened — and they do so with high confidence and vivid detail. Confidence feels like proof, but it isn't.</span>
+        </div>
+      </div>
+      <div class="shaw-finding">
+        <div class="shaw-icon">📷</div>
+        <div class="shaw-text">
+          <strong>Photos and family stories implant vivid false memories</strong>
+          <span>Repeatedly hearing a story about an event — or seeing photos from it — is enough for the brain to construct a rich "memory" of being there. The memory feels real because it is built from real information, just not from your own direct experience.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-reveal show" id="concept-reveal">
+      <h3>Concept Revealed: Childhood Amnesia &amp; False Memory Construction</h3>
+      <p><strong>Childhood Amnesia &amp; False Memory Construction</strong> — Julia Shaw's research on "memory hacking" showed that people can be convinced they committed crimes as children after just a few sessions of guided recall. Our earliest memories are often constructed from photos, stories, and suggestion — not from actual experience. Confidence in a memory is not evidence that it is accurate.</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="08-loftus-palmer.html" class="btn btn-outline">← Prev: Loftus &amp; Palmer</a>
+    <a href="10-fake-news-memory.html" class="btn btn-primary">Next: Fake News Memory →</a>
+  </div>
+
+</div>
+
+<script>
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function analyzeMemory() {
+    const text       = document.getElementById('memory-text').value.trim();
+    const ageVal     = document.getElementById('memory-age').value.trim();
+    const confidence = parseInt(document.getElementById('confidence-slider').value);
+    const hasEvidence = document.getElementById('has-evidence').checked;
+
+    if (!text) {
+      document.getElementById('form-error').innerHTML = '<div class="alert alert-danger">Please describe your memory before continuing.</div>';
+      return;
+    }
+    if (!ageVal || isNaN(Number(ageVal)) || Number(ageVal) < 0) {
+      document.getElementById('form-error').innerHTML = '<div class="alert alert-danger">Please enter an age estimate.</div>';
+      return;
+    }
+
+    const age = parseFloat(ageVal);
+    document.getElementById('form-error').innerHTML = '';
+
+    // Populate stats
+    document.getElementById('result-age').textContent       = age + (age === 1 ? ' yr' : ' yrs');
+    document.getElementById('result-confidence').textContent = confidence + '/10';
+    document.getElementById('result-evidence').textContent   = hasEvidence ? 'Yes' : 'No';
+
+    // Age bar (relative to 0–10 scale)
+    const barPct = Math.min(100, (age / 10) * 100);
+    const barColor = age <= 2 ? '#dc3545' : age <= 3 ? '#fd7e14' : age <= 6 ? '#0dcaf0' : '#27ae60';
+    document.getElementById('age-bar-section').innerHTML = `
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:4px;">Age relative to infantile amnesia cutoff (age 2–3):</p>
+      <div class="analysis-age-bar">
+        <div class="analysis-age-fill" style="width:${barPct}%;background:${barColor};"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);"><span>Birth</span><span>Age 3 (amnesia boundary)</span><span>Age 10+</span></div>`;
+
+    // Age-based alert
+    let ageAlert = '';
+    if (age <= 2) {
+      ageAlert = `<div class="alert alert-danger" style="font-size:1rem;margin-bottom:16px;">
+        ⚠️ <strong>Neurologically Impossible</strong> — Research shows that the hippocampus is not developed enough before age 2–3 to form long-term explicit memories (infantile amnesia). Memories from before age 2 cannot be real episodic memories. What you have may be a constructed image from photos, stories, or a dream.
+      </div>`;
+    } else if (age <= 3) {
+      ageAlert = `<div class="alert alert-warning" style="font-size:1rem;margin-bottom:16px;">
+        ⚠️ <strong>Very Unlikely</strong> — Memories before age 3 are extremely rare and often unreliable. If you rated your confidence high AND checked "yes" to photos/stories, you may have constructed this memory from external sources.
+      </div>`;
+    } else if (age <= 6) {
+      ageAlert = `<div class="alert alert-info" style="font-size:1rem;margin-bottom:16px;">
+        📊 <strong>Possible but possibly reconstructed</strong> — Early memories (ages 4–6) can be real, but are highly susceptible to reconstruction from photos, stories, and suggestion. The memory may be genuine, or it may be a blend of real experience and things you were later told.
+      </div>`;
+    } else {
+      ageAlert = `<div class="alert alert-success" style="font-size:1rem;margin-bottom:16px;">
+        ✓ <strong>Plausible age range</strong> — Memories from age 7+ are more likely to be genuine episodic memories. However, details within the memory may still have been influenced or altered by later discussion, photos, or suggestion.
+      </div>`;
+    }
+    document.getElementById('age-alert').innerHTML = ageAlert;
+
+    // Evidence alert
+    if (hasEvidence) {
+      document.getElementById('evidence-alert').innerHTML = `
+        <div class="alert alert-warning" style="margin-bottom:16px;">
+          📷 <strong>Source Confusion Risk</strong> — Because you have photos or have heard stories about this event, there's a significant chance your "memory" is actually constructed from those sources — not from your original experience. The brain cannot reliably distinguish between memories of real events and memories built from photographs or repeated stories.
+        </div>`;
+    }
+
+    showPhase('phase-results');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

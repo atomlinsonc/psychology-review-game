@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Chameleon Game — Social Deduction &amp; Psychology Concepts</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    /* Category tabs */
+    .cat-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .cat-tab {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      background: #f5f7fa;
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: default;
+      color: var(--muted);
+    }
+    .cat-tab.memory  { border-color: #9b59b6; color: #9b59b6; background: #f3e9fd; }
+    .cat-tab.learning{ border-color: #27ae60; color: #27ae60; background: #e8f8f0; }
+    .cat-tab.perception{ border-color: #2980b9; color: #2980b9; background: #e8f4fd; }
+    .cat-tab.bias    { border-color: #e67e22; color: #e67e22; background: #fef3e8; }
+    .cat-tab.disorders{ border-color: #e84545; color: #e84545; background: #fde9e9; }
+
+    /* Player cards */
+    .players-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 16px 0;
+    }
+    .player-card {
+      flex: 1;
+      min-width: 120px;
+      max-width: 160px;
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 10px 12px;
+      text-align: center;
+      background: var(--card-bg);
+      transition: all .2s;
+      position: relative;
+    }
+    .player-card .avatar {
+      font-size: 2.4rem;
+      margin-bottom: 6px;
+    }
+    .player-card .player-name {
+      font-weight: 700;
+      font-size: .9rem;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .player-card .player-role {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .player-card .clue-word {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+      min-height: 28px;
+      background: #f0f3ff;
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+    .player-card.you { border-color: var(--primary); background: #f0f3ff; }
+    .player-card.chameleon-reveal { border-color: var(--accent); background: #fff0f0; }
+    .player-card.correct-vote { border-color: var(--success); background: #eafaf1; }
+    .player-card.clickable {
+      cursor: pointer;
+    }
+    .player-card.clickable:hover {
+      border-color: var(--primary);
+      transform: translateY(-3px);
+      box-shadow: 0 6px 16px rgba(0,0,0,.1);
+    }
+    .player-card.voted {
+      border-color: var(--accent);
+      background: #fff0f0;
+    }
+    .chameleon-badge {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: .65rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 20px;
+      text-transform: uppercase;
+    }
+
+    /* Secret concept reveal */
+    .secret-box {
+      text-align: center;
+      padding: 28px 20px;
+      border-radius: 14px;
+      margin: 12px 0;
+    }
+    .secret-box .concept-category {
+      font-size: .78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 6px;
+    }
+    .secret-box .concept-word {
+      font-size: 2.4rem;
+      font-weight: 900;
+      letter-spacing: .02em;
+      margin-bottom: 6px;
+    }
+    .secret-box .concept-hint {
+      font-size: .88rem;
+      color: var(--muted);
+    }
+
+    /* Clue-giving area */
+    .clue-input-wrap {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .clue-input-wrap input { flex: 1; font-size: 1.1rem; font-weight: 700; }
+
+    /* Bluff mode banner */
+    .bluff-banner {
+      background: #1a1a2e;
+      color: #fff;
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin: 12px 0;
+      text-align: center;
+    }
+    .bluff-banner .bluff-title {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: #ff6b6b;
+      margin-bottom: 6px;
+    }
+    .bluff-banner p {
+      color: #ccc;
+      font-size: .9rem;
+      margin: 0;
+    }
+
+    /* Vote result */
+    .vote-result-box {
+      border-radius: 12px;
+      padding: 20px;
+      margin: 12px 0;
+      text-align: center;
+    }
+    .vote-result-box h3 { font-size: 1.2rem; margin-bottom: 8px; }
+    .result-win  { background: #eafaf1; border: 2px solid #a9dfbf; }
+    .result-lose { background: #fff0f0; border: 2px solid #f5c6cb; }
+
+    /* Learning moment */
+    .learning-moment {
+      background: #f0f3ff;
+      border: 2px solid #bbc8f5;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 12px 0;
+    }
+    .learning-moment h3 {
+      color: var(--primary);
+      font-size: .95rem;
+      margin-bottom: 6px;
+    }
+    .learning-moment p {
+      color: var(--text);
+      font-size: .88rem;
+      margin: 0;
+    }
+
+    /* Round progress dots */
+    .round-dots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+    .round-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .7rem;
+      font-weight: 800;
+      color: var(--muted);
+      transition: all .3s;
+    }
+    .round-dot.current { background: var(--primary); color: #fff; }
+    .round-dot.win  { background: var(--success); color: #fff; }
+    .round-dot.lose { background: var(--accent); color: #fff; }
+
+    /* Escape guess */
+    .escape-area {
+      background: #fff9e6;
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 12px 0;
+    }
+    .escape-area h3 { color: #856404; margin-bottom: 10px; font-size: .95rem; }
+
+    /* Category color helpers */
+    .cat-memory     { color: #9b59b6; }
+    .cat-learning   { color: #27ae60; }
+    .cat-perception { color: #2980b9; }
+    .cat-bias       { color: #e67e22; }
+    .cat-disorders  { color: #e84545; }
+
+    .step-label {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      text-align: center;
+      line-height: 22px;
+      font-size: .8rem;
+      font-weight: 800;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+    .step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      margin-bottom: 8px;
+      font-size: .9rem;
+      color: var(--text);
+    }
+
+    .ai-clue-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .ai-clue-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #f5f7fa;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .ai-clue-item .ai-name {
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--primary);
+      min-width: 70px;
+    }
+    .ai-clue-item .ai-word {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .chameleon-guess-result {
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 10px 0;
+      font-weight: 700;
+      font-size: .95rem;
+    }
+    .cgr-win  { background: #eafaf1; color: #155724; border: 1px solid #a9dfbf; }
+    .cgr-lose { background: #fff0f0; color: #721c24; border: 1px solid #f5c6cb; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 31 of 31</div>
+  <h1>The Chameleon Game</h1>
+  <div class="category">General Psychology Activities</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE: Intro -->
+  <div class="phase active" id="phase-intro">
+    <div class="instructions">
+      <p><strong>Social Deduction + Psychology Vocabulary.</strong> One player is the Chameleon — they don't know the secret concept. Everyone else gives a one-word clue. Can you catch the Chameleon, or blend in when YOU are the Chameleon?</p>
+    </div>
+
+    <div class="card">
+      <h2>How It Works</h2>
+      <div class="step-row"><span class="step-label">1</span><span>A secret psychology concept is drawn from a category (Memory, Learning, Perception, Bias, or Disorders).</span></div>
+      <div class="step-row"><span class="step-label">2</span><span>One of the 4 players is secretly the Chameleon — they <em>don't</em> know the concept.</span></div>
+      <div class="step-row"><span class="step-label">3</span><span>Each player says ONE word that relates to the concept. The Chameleon bluffs.</span></div>
+      <div class="step-row"><span class="step-label">4</span><span>Players vote on who the Chameleon is. If caught, the Chameleon gets one chance to guess the concept and escape!</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Concept Categories</h2>
+      <div class="cat-tabs">
+        <span class="cat-tab memory">MEMORY</span>
+        <span class="cat-tab learning">LEARNING</span>
+        <span class="cat-tab perception">PERCEPTION</span>
+        <span class="cat-tab bias">BIAS</span>
+        <span class="cat-tab disorders">DISORDERS</span>
+      </div>
+      <div id="category-preview"></div>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:16px;">You will play 5 rounds — sometimes as a regular player, sometimes as the Chameleon.</p>
+      <button class="btn btn-accent btn-lg" onclick="startGame()">Start Playing!</button>
+    </div>
+  </div>
+
+  <!-- PHASE: Role Reveal -->
+  <div class="phase" id="phase-role">
+    <div class="card" style="text-align:center;">
+      <div class="round-dots" id="round-dots-role"></div>
+      <p style="font-size:.85rem;color:var(--muted);margin:6px 0 16px;" id="round-label-role">Round 1 of 5</p>
+      <p style="font-size:.95rem;color:var(--muted);margin-bottom:20px;">Get ready — your role has been assigned. Don't show anyone!</p>
+      <button class="btn btn-accent btn-lg" id="reveal-role-btn" onclick="revealRole()">Tap to See Your Role</button>
+      <div id="role-reveal-area" style="display:none;margin-top:20px;"></div>
+      <div style="margin-top:20px;display:none;" id="proceed-btn-wrap">
+        <button class="btn btn-primary btn-lg" onclick="startCluePhase()">Ready — Start Round</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE: Clue Giving -->
+  <div class="phase" id="phase-clues">
+    <div class="card">
+      <div class="round-dots" id="round-dots-clues"></div>
+      <p style="font-size:.85rem;color:var(--muted);margin:6px 0 14px;text-align:center;" id="round-label-clues">Round 1 of 5</p>
+
+      <div id="bluff-banner-wrap"></div>
+      <div id="secret-concept-wrap"></div>
+    </div>
+
+    <div class="card">
+      <h2>Clues So Far</h2>
+      <div class="players-row" id="players-clue-row"></div>
+
+      <div id="your-clue-section">
+        <h3 style="color:var(--primary);margin-bottom:8px;">Your clue:</h3>
+        <div class="clue-input-wrap">
+          <input type="text" id="clue-input" placeholder="One word…" maxlength="30" />
+          <button class="btn btn-accent" onclick="submitClue()">Submit</button>
+        </div>
+        <p style="font-size:.8rem;color:var(--muted);margin:0;">Give exactly one word. If you are the Chameleon, make it sound plausible without giving yourself away.</p>
+      </div>
+      <div id="clue-submitted-msg" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- PHASE: Voting -->
+  <div class="phase" id="phase-vote">
+    <div class="card">
+      <div class="round-dots" id="round-dots-vote"></div>
+      <p style="font-size:.85rem;color:var(--muted);margin:6px 0 14px;text-align:center;" id="round-label-vote">Round 1 of 5</p>
+
+      <h2>Voting Round</h2>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:4px;">Review everyone's clues, then vote for who you think the Chameleon is.</p>
+
+      <div class="ai-clue-row" id="vote-clue-summary"></div>
+    </div>
+
+    <div class="card" id="vote-card">
+      <h3 style="color:var(--primary);margin-bottom:12px;">Who is the Chameleon?</h3>
+      <div class="players-row" id="players-vote-row"></div>
+      <p style="font-size:.8rem;color:var(--muted);margin-top:8px;text-align:center;">Click a player to vote for them.</p>
+    </div>
+  </div>
+
+  <!-- PHASE: Escape Attempt (Chameleon caught) -->
+  <div class="phase" id="phase-escape">
+    <div class="card" style="text-align:center;">
+      <div class="round-dots" id="round-dots-escape"></div>
+      <p style="font-size:.85rem;color:var(--muted);margin:6px 0 14px;" id="round-label-escape">Round 1 of 5</p>
+
+      <div class="bluff-banner">
+        <div class="bluff-title">You've Been Caught!</div>
+        <p>The group voted for you. But you have one chance to escape — guess the secret concept correctly and you still win!</p>
+      </div>
+
+      <div class="escape-area" style="text-align:left;">
+        <h3>What was the secret concept?</h3>
+        <select id="escape-guess-select" style="margin-bottom:10px;"></select>
+        <button class="btn btn-accent" onclick="submitEscapeGuess()">Take My Escape!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE: Round Result -->
+  <div class="phase" id="phase-round-result">
+    <div class="card">
+      <div class="round-dots" id="round-dots-rresult"></div>
+      <p style="font-size:.85rem;color:var(--muted);margin:6px 0 16px;text-align:center;" id="round-label-rresult">Round 1 of 5</p>
+
+      <div class="vote-result-box" id="round-result-box">
+        <h3 id="round-result-headline"></h3>
+        <div id="round-result-detail"></div>
+      </div>
+
+      <div class="players-row" id="players-result-row"></div>
+
+      <div class="learning-moment" id="learning-moment-panel">
+        <h3 id="lm-title"></h3>
+        <p id="lm-desc"></p>
+      </div>
+    </div>
+
+    <div class="card" id="game-over-card" style="display:none;">
+      <h2>Game Over — Final Score</h2>
+      <div class="stat-row" id="final-stats-row"></div>
+      <div id="final-message-area"></div>
+      <div id="concept-section" style="margin-top:20px;">
+        <button class="btn btn-primary" onclick="showConcept()" id="conceptBtn">Reveal Psychology Concept</button>
+        <div class="concept-reveal" id="concept-reveal">
+          <h3>Concept Revealed: Social Cognition &amp; Theory of Mind</h3>
+          <p><strong>Social Cognition &amp; Theory of Mind</strong> — The Chameleon game requires you to model other minds: "What do they know that I don't? What will sound plausible without giving away that I'm faking?" This is Theory of Mind — the ability to attribute mental states (beliefs, knowledge, intentions) to others. It also demonstrates social conformity pressure: players often avoid giving clues that are "too good" because that might reveal they know too much. Social deduction games reveal how we constantly and automatically model the mental states of those around us.</p>
+        </div>
+      </div>
+      <button class="btn btn-outline" onclick="restartGame()" style="margin-top:12px;">Play Again</button>
+    </div>
+
+    <div id="next-round-wrap" style="margin-top:8px;">
+      <button class="btn btn-accent btn-lg" id="next-round-btn" onclick="nextRound()">Next Round →</button>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="30-condition-guessing.html" class="btn btn-outline">← Prev: Condition Guessing</a>
+    <a href="../index.html" class="btn btn-primary">All Activities →</a>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  CONCEPT DATA
+// ─────────────────────────────────────────────
+
+const CATEGORIES = {
+  memory: {
+    label: 'MEMORY',
+    color: '#9b59b6',
+    concepts: [
+      {
+        word: 'false memory',
+        def: 'A memory of an event that did not actually happen, or a distorted recollection of a real event. Can be implanted through suggestion (Loftus).',
+        clues: ['fabricated','implanted','Loftus','distorted','illusory','reconstructed','planted','fake','inaccurate','misleading']
+      },
+      {
+        word: 'encoding',
+        def: 'The process of converting information into a form that can be stored in memory. Includes acoustic, visual, and semantic encoding.',
+        clues: ['storage','processing','converting','storing','forming','registering','inputting','recording','transforming','creating']
+      },
+      {
+        word: 'retrieval',
+        def: 'The process of accessing and bringing stored memories back into conscious awareness. Includes recall and recognition.',
+        clues: ['recall','remembering','accessing','finding','cued','recognizing','recollecting','fetching','remembers','pulling']
+      },
+      {
+        word: 'consolidation',
+        def: 'The process by which newly acquired information is stabilized into long-term memory, largely during sleep.',
+        clues: ['sleep','stabilizing','strengthening','solidifying','cementing','deepening','fixing','REM','hippocampus','overnight']
+      },
+      {
+        word: 'amnesia',
+        def: 'Significant memory loss, either for events before brain injury (retrograde) or inability to form new memories after injury (anterograde).',
+        clues: ['forgetting','injury','loss','retrograde','anterograde','H.M.','hippocampus','damage','blackout','trauma']
+      },
+      {
+        word: 'chunking',
+        def: 'Organizing information into meaningful groups to increase the capacity of short-term/working memory (Miller\'s "magic number 7").',
+        clues: ['grouping','organizing','units','Miller','capacity','phone-number','seven','meaningful','batching','segmenting']
+      },
+    ]
+  },
+  learning: {
+    label: 'LEARNING',
+    color: '#27ae60',
+    concepts: [
+      {
+        word: 'classical conditioning',
+        def: 'Learning in which a neutral stimulus becomes associated with a meaningful stimulus, eventually triggering a conditioned response (Pavlov).',
+        clues: ['Pavlov','bell','salivation','reflex','association','conditioned','dog','neutral','stimulus','response']
+      },
+      {
+        word: 'operant conditioning',
+        def: 'Learning in which behavior is strengthened or weakened by its consequences (reinforcement or punishment). Associated with B.F. Skinner.',
+        clues: ['Skinner','reinforcement','punishment','consequences','behavior','rewards','box','shaping','lever','voluntary']
+      },
+      {
+        word: 'reinforcement',
+        def: 'Any consequence that increases the likelihood a behavior will be repeated. Can be positive (adding something pleasant) or negative (removing something unpleasant).',
+        clues: ['reward','strengthening','increasing','positive','negative','praise','treat','schedules','encouraging','repeat']
+      },
+      {
+        word: 'punishment',
+        def: 'Any consequence that decreases the likelihood a behavior will be repeated. Can be positive (adding something unpleasant) or negative (removing something pleasant).',
+        clues: ['consequence','decreasing','penalty','aversive','weakening','negative','discipline','suppressing','deterrent','reducing']
+      },
+      {
+        word: 'extinction',
+        def: 'The gradual weakening and disappearance of a learned response when reinforcement (or the unconditioned stimulus) is withheld.',
+        clues: ['disappearing','fading','weakening','unlearning','forgetting','dying-out','eliminating','stopping','cessation','diminishing']
+      },
+      {
+        word: 'shaping',
+        def: 'Reinforcing successive approximations toward a desired behavior, allowing complex behaviors to be learned gradually.',
+        clues: ['approximations','gradual','steps','training','sculpting','building','successive','molding','targeting','closer']
+      },
+    ]
+  },
+  perception: {
+    label: 'PERCEPTION',
+    color: '#2980b9',
+    concepts: [
+      {
+        word: 'blind spot',
+        def: 'The area of the retina with no photoreceptors (where the optic nerve exits). Objects in this region are not consciously perceived.',
+        clues: ['retina','optic-nerve','gap','invisible','missing','dark','hole','receptors','vision','absence']
+      },
+      {
+        word: 'Stroop effect',
+        def: 'The interference between automatic reading and color-naming. Naming the ink color of a conflicting color word is slower because reading is automatic.',
+        clues: ['interference','reading','color','automatic','conflict','slower','word','ink','congruent','incongruent']
+      },
+      {
+        word: 'McGurk effect',
+        def: 'An auditory-visual illusion in which what we see affects what we hear — watching lip movements can change the perceived sound.',
+        clues: ['lip-reading','audiovisual','illusion','seeing','hearing','combined','mouth','multimodal','speech','overrides']
+      },
+      {
+        word: 'sensory adaptation',
+        def: 'Diminished sensitivity to an unchanging stimulus over time. Allows us to focus on novel changes in the environment rather than constant stimuli.',
+        clues: ['habituation','diminishing','smell','fading','constant','ignoring','adjusting','desensitization','getting-used','background']
+      },
+      {
+        word: 'bottom-up processing',
+        def: 'Perception that starts with raw sensory data and builds up to recognition — driven by the stimulus itself, not expectations.',
+        clues: ['data-driven','sensory','raw','features','stimulus','starting','evidence','incoming','details','building']
+      },
+      {
+        word: 'top-down processing',
+        def: 'Perception influenced by prior knowledge, expectations, and context — the brain fills in gaps using what it already knows.',
+        clues: ['expectations','context','knowledge','filling-in','schema','experience','prior','interpretation','guided','assumptions']
+      },
+    ]
+  },
+  bias: {
+    label: 'BIAS',
+    color: '#e67e22',
+    concepts: [
+      {
+        word: 'confirmation bias',
+        def: 'The tendency to search for, interpret, and favor information that confirms one\'s existing beliefs.',
+        clues: ['selective','belief','filtering','seeking','echo-chamber','ignoring','favoring','reinforcing','cherry-picking','agreeable']
+      },
+      {
+        word: 'anchoring',
+        def: 'Over-relying on the first piece of information encountered (the "anchor") when making decisions.',
+        clues: ['first-number','reference','starting-point','overweighting','negotiation','initial','stuck','price','estimate','relied']
+      },
+      {
+        word: 'halo effect',
+        def: 'The tendency for one positive trait (e.g., physical attractiveness) to cause a generally positive impression of a person.',
+        clues: ['attractiveness','impression','spillover','generalize','positive','assuming','beautiful','celebrity','first-impression','spreading']
+      },
+      {
+        word: 'loss aversion',
+        def: 'The tendency to feel the pain of losses more strongly than the pleasure of equivalent gains (Kahneman & Tversky).',
+        clues: ['losing','pain','Kahneman','Tversky','risk','gains','asymmetric','fear','greater','avoid']
+      },
+      {
+        word: 'availability heuristic',
+        def: 'Judging the likelihood of events based on how easily examples come to mind, often based on vividness or recency.',
+        clues: ['memorable','vivid','recent','mental','shortcut','frequency','overestimate','news','recall','salient']
+      },
+      {
+        word: 'hindsight bias',
+        def: 'The tendency, after learning an outcome, to believe one predicted or knew it all along ("I knew it all along" effect).',
+        clues: ['knew-it-all-along','obvious','predictable','retrospect','after-the-fact','inevitable','looking-back','revision','I-knew','outcome']
+      },
+    ]
+  },
+  disorders: {
+    label: 'DISORDERS',
+    color: '#e84545',
+    concepts: [
+      {
+        word: 'phobia',
+        def: 'An intense, irrational fear of a specific object or situation that leads to avoidance and significant distress.',
+        clues: ['fear','irrational','avoidance','intense','spider','heights','trigger','specific','distress','aversion']
+      },
+      {
+        word: 'PTSD',
+        def: 'Post-Traumatic Stress Disorder — persistent re-experiencing of trauma through flashbacks, nightmares, and hyperarousal after a traumatic event.',
+        clues: ['flashbacks','trauma','veterans','nightmares','hyperarousal','trigger','re-experiencing','avoidance','war','intrusion']
+      },
+      {
+        word: 'OCD',
+        def: 'Obsessive-Compulsive Disorder — recurring intrusive thoughts (obsessions) driving repetitive behaviors (compulsions) to reduce anxiety.',
+        clues: ['rituals','intrusive','washing','checking','compulsive','repetitive','anxiety','obsessive','looping','counting']
+      },
+      {
+        word: 'schizophrenia',
+        def: 'A psychotic disorder involving hallucinations, delusions, disorganized thinking, and negative symptoms like flat affect.',
+        clues: ['hallucinations','delusions','psychosis','voices','disconnected','positive-symptoms','reality','dopamine','negative-symptoms','disorder']
+      },
+      {
+        word: 'depression',
+        def: 'A mood disorder characterized by persistent sadness, loss of interest, fatigue, and impaired functioning for at least two weeks.',
+        clues: ['sadness','hopeless','loss','fatigue','anhedonia','mood','crying','withdrawal','serotonin','persistent']
+      },
+      {
+        word: 'anxiety',
+        def: 'Excessive worry, nervousness, or fear that is disproportionate to the situation and interferes with daily functioning.',
+        clues: ['worry','nervousness','dread','tension','excessive','overthinking','physical-symptoms','fear','GAD','apprehension']
+      },
+    ]
+  }
+};
+
+// Player definitions
+const AI_PLAYERS = [
+  { id: 'alex',  name: 'Alex',  avatar: '🧑' },
+  { id: 'sam',   name: 'Sam',   avatar: '👩' },
+  { id: 'riley', name: 'Riley', avatar: '🧑‍💻' },
+];
+const YOU = { id: 'you', name: 'You', avatar: '😊' };
+
+// Generic bluff words the Chameleon can use
+const BLUFF_WORDS = ['interesting','complex','important','common','normal','behavior','mental','brain','study','psychological','human','related','clinical','pattern','response','mind','system','process','theory','research'];
+
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+const TOTAL_ROUNDS = 5;
+let roundNum = 0;
+let roundResults = []; // { role, concept, category, correct, outcome }
+
+// Per-round state
+let currentConcept = null;      // { word, def, clues, categoryKey, categoryLabel, color }
+let chameleonIdx = null;        // 0=you, 1=alex, 2=sam, 3=riley
+let allPlayers = [];            // [you, alex, sam, riley]
+let clues = {};                 // { playerId: clueWord }
+let yourRole = '';              // 'chameleon' | 'player'
+let votedFor = null;            // player id you voted for
+let chameleonCaught = false;
+let escapedCorrectly = false;
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+(function buildCategoryPreview() {
+  const preview = document.getElementById('category-preview');
+  let html = '';
+  Object.entries(CATEGORIES).forEach(([key, cat]) => {
+    html += `<div style="margin-bottom:8px;">
+      <span style="font-weight:700;font-size:.85rem;color:${cat.color};">${cat.label}:</span>
+      <span style="font-size:.85rem;color:var(--muted);"> ${cat.concepts.map(c => c.word).join(', ')}</span>
+    </div>`;
+  });
+  preview.innerHTML = html;
+})();
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function showPhase(id) {
+  document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────────
+//  GAME FLOW
+// ─────────────────────────────────────────────
+function startGame() {
+  roundNum = 0;
+  roundResults = [];
+  startRound();
+}
+
+function startRound() {
+  // Pick random concept
+  const catKeys = Object.keys(CATEGORIES);
+  const catKey = pick(catKeys);
+  const cat = CATEGORIES[catKey];
+  const concept = pick(cat.concepts);
+  currentConcept = {
+    word: concept.word,
+    def: concept.def,
+    clues: concept.clues,
+    categoryKey: catKey,
+    categoryLabel: cat.label,
+    color: cat.color,
+  };
+
+  // Assign chameleon (0=you, 1=alex, 2=sam, 3=riley)
+  chameleonIdx = Math.floor(Math.random() * 4);
+  yourRole = chameleonIdx === 0 ? 'chameleon' : 'player';
+
+  allPlayers = [YOU, ...AI_PLAYERS];
+  clues = {};
+  votedFor = null;
+  chameleonCaught = false;
+  escapedCorrectly = false;
+
+  updateRoundDots('round-dots-role');
+  document.getElementById('round-label-role').textContent = `Round ${roundNum + 1} of ${TOTAL_ROUNDS}`;
+
+  // Reset role reveal UI
+  document.getElementById('reveal-role-btn').style.display = '';
+  document.getElementById('role-reveal-area').style.display = 'none';
+  document.getElementById('proceed-btn-wrap').style.display = 'none';
+
+  showPhase('phase-role');
+}
+
+function revealRole() {
+  document.getElementById('reveal-role-btn').style.display = 'none';
+  const area = document.getElementById('role-reveal-area');
+  area.style.display = 'block';
+
+  if (yourRole === 'chameleon') {
+    area.innerHTML = `
+      <div class="bluff-banner">
+        <div class="bluff-title">You are the CHAMELEON!</div>
+        <p>You do NOT know the secret concept. Listen carefully to the other clues and try to blend in!</p>
+      </div>
+      <div class="alert alert-warning" style="margin-top:8px;">
+        The category is: <strong style="color:${currentConcept.color};">${currentConcept.categoryLabel}</strong><br/>
+        You know the category but NOT the specific concept. Use it to bluff wisely.
+      </div>`;
+  } else {
+    area.innerHTML = `
+      <div style="background:#eafaf1;border:2px solid #a9dfbf;border-radius:12px;padding:20px;text-align:center;">
+        <div style="font-size:.82rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:${currentConcept.color};margin-bottom:6px;">${currentConcept.categoryLabel}</div>
+        <div style="font-size:2rem;font-weight:900;color:var(--primary);margin-bottom:6px;">${currentConcept.word}</div>
+        <div style="font-size:.88rem;color:var(--success);font-weight:700;">You are a regular player — you KNOW the concept!</div>
+        <p style="font-size:.82rem;color:var(--muted);margin-top:8px;">One of the other 3 players is the Chameleon. Give a clue that insiders understand but won't be too obvious.</p>
+      </div>`;
+  }
+
+  document.getElementById('proceed-btn-wrap').style.display = 'block';
+}
+
+function startCluePhase() {
+  // Generate AI clues
+  allPlayers.forEach((p, idx) => {
+    if (p.id === 'you') return;
+    const isChameleon = idx === chameleonIdx;
+    if (isChameleon) {
+      // Chameleon picks a plausible bluff word
+      clues[p.id] = pick(BLUFF_WORDS);
+    } else {
+      // Real player gives a concept clue
+      clues[p.id] = pick(currentConcept.clues);
+    }
+  });
+
+  updateRoundDots('round-dots-clues');
+  document.getElementById('round-label-clues').textContent = `Round ${roundNum + 1} of ${TOTAL_ROUNDS}`;
+
+  // Bluff or concept banner
+  const bluffWrap = document.getElementById('bluff-banner-wrap');
+  const conceptWrap = document.getElementById('secret-concept-wrap');
+
+  if (yourRole === 'chameleon') {
+    bluffWrap.innerHTML = `
+      <div class="bluff-banner">
+        <div class="bluff-title">You are the CHAMELEON</div>
+        <p>Category: <strong style="color:${currentConcept.color};">${currentConcept.categoryLabel}</strong> — You don't know the specific concept. Listen and blend in!</p>
+      </div>`;
+    conceptWrap.innerHTML = '';
+  } else {
+    bluffWrap.innerHTML = '';
+    conceptWrap.innerHTML = `
+      <div class="secret-box" style="background:#eafaf1;border:2px solid #a9dfbf;">
+        <div class="concept-category" style="color:${currentConcept.color};">${currentConcept.categoryLabel}</div>
+        <div class="concept-word" style="color:var(--primary);">${currentConcept.word}</div>
+        <div class="concept-hint">Give a one-word clue that hints at this concept.</div>
+      </div>`;
+  }
+
+  // Build player clue cards
+  buildClueRow('players-clue-row');
+
+  // Reset clue input
+  document.getElementById('clue-input').value = '';
+  document.getElementById('your-clue-section').style.display = 'block';
+  document.getElementById('clue-submitted-msg').style.display = 'none';
+
+  showPhase('phase-clues');
+}
+
+function buildClueRow(containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  allPlayers.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.className = 'player-card' + (p.id === 'you' ? ' you' : '');
+    const clueWord = clues[p.id];
+    card.innerHTML = `
+      <div class="avatar">${p.avatar}</div>
+      <div class="player-name">${p.name}</div>
+      <div class="player-role">${p.id === 'you' ? 'You' : 'AI Player'}</div>
+      <div class="clue-word">${clueWord ? clueWord : '...'}</div>`;
+    container.appendChild(card);
+  });
+}
+
+function submitClue() {
+  const input = document.getElementById('clue-input');
+  const raw = input.value.trim();
+  if (!raw) { alert('Please enter a one-word clue.'); return; }
+  const word = raw.split(/\s+/)[0]; // Take first word only
+
+  clues['you'] = word;
+
+  document.getElementById('your-clue-section').style.display = 'none';
+  document.getElementById('clue-submitted-msg').style.display = 'block';
+  document.getElementById('clue-submitted-msg').innerHTML = `<div class="alert alert-success">Your clue "<strong>${word}</strong>" has been submitted!</div>`;
+
+  // Rebuild clue row with your word
+  buildClueRow('players-clue-row');
+
+  // Move to voting after short delay
+  setTimeout(goToVoting, 900);
+}
+
+function goToVoting() {
+  updateRoundDots('round-dots-vote');
+  document.getElementById('round-label-vote').textContent = `Round ${roundNum + 1} of ${TOTAL_ROUNDS}`;
+
+  // Build clue summary for voting
+  const summary = document.getElementById('vote-clue-summary');
+  summary.innerHTML = '';
+  allPlayers.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'ai-clue-item';
+    item.innerHTML = `<span class="ai-name">${p.name}${p.id === 'you' ? ' (You)' : ''}:</span><span class="ai-word">"${clues[p.id] || '...'}"</span>`;
+    summary.appendChild(item);
+  });
+
+  // Build voting cards (can't vote for yourself)
+  const voteRow = document.getElementById('players-vote-row');
+  voteRow.innerHTML = '';
+  allPlayers.forEach((p, idx) => {
+    if (p.id === 'you') return; // Can't vote for yourself
+    const card = document.createElement('div');
+    card.className = 'player-card clickable';
+    card.dataset.playerid = p.id;
+    card.dataset.playeridx = idx;
+    card.innerHTML = `
+      <div class="avatar">${p.avatar}</div>
+      <div class="player-name">${p.name}</div>
+      <div class="player-role">Their clue: <strong>"${clues[p.id]}"</strong></div>`;
+    card.onclick = () => castVote(p.id, idx, card);
+    voteRow.appendChild(card);
+  });
+
+  showPhase('phase-vote');
+}
+
+function castVote(playerId, playerIdx, card) {
+  // Remove previous vote styling
+  document.querySelectorAll('.player-card.voted').forEach(c => c.classList.remove('voted'));
+  card.classList.add('voted');
+  votedFor = playerId;
+
+  // Check if voted for the actual chameleon
+  const actualChameleonPlayer = allPlayers[chameleonIdx];
+  chameleonCaught = (votedFor === actualChameleonPlayer.id);
+
+  setTimeout(() => {
+    if (chameleonCaught && yourRole !== 'chameleon') {
+      // Player caught an AI chameleon — AI gets escape chance (auto-fail for simplicity in solo mode)
+      // Simulated: chameleon always tries to escape but we skip the escape phase for AI
+      resolveRound(true, false);
+    } else if (chameleonCaught && yourRole === 'chameleon') {
+      // Shouldn't happen (you can't vote for yourself)
+      resolveRound(false, false);
+    } else if (!chameleonCaught && yourRole === 'chameleon') {
+      // You're the chameleon and they voted for someone else — you win!
+      escapedCorrectly = true;
+      resolveRound(true, true);
+    } else {
+      // You voted wrong (not chameleon), and it's a regular round
+      resolveRound(false, false);
+    }
+  }, 600);
+}
+
+// Called when you ARE the chameleon and you were caught — give escape chance
+function showEscapePhase() {
+  updateRoundDots('round-dots-escape');
+  document.getElementById('round-label-escape').textContent = `Round ${roundNum + 1} of ${TOTAL_ROUNDS}`;
+
+  // Build escape dropdown with all concepts from the category
+  const sel = document.getElementById('escape-guess-select');
+  sel.innerHTML = '<option value="">— Guess the concept —</option>';
+  const catConcepts = CATEGORIES[currentConcept.categoryKey].concepts;
+  catConcepts.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.word;
+    opt.textContent = c.word;
+    sel.appendChild(opt);
+  });
+
+  showPhase('phase-escape');
+}
+
+function submitEscapeGuess() {
+  const sel = document.getElementById('escape-guess-select');
+  const guess = sel.value;
+  if (!guess) { alert('Please select a concept.'); return; }
+
+  escapedCorrectly = guess === currentConcept.word;
+  // Win if guessed correctly
+  resolveRound(escapedCorrectly, true);
+}
+
+// outcome: did the student "win" this round?
+// wasYouChameleon: was the student the chameleon?
+function resolveRound(won, wasYouChameleon) {
+  const actualChameleonPlayer = allPlayers[chameleonIdx];
+
+  roundResults.push({
+    role: yourRole,
+    concept: currentConcept.word,
+    category: currentConcept.categoryLabel,
+    won,
+    chameleonName: actualChameleonPlayer.name,
+    votedForName: votedFor ? allPlayers.find(p => p.id === votedFor)?.name : 'No vote',
+  });
+
+  showRoundResult(won, wasYouChameleon, actualChameleonPlayer);
+}
+
+function showRoundResult(won, wasYouChameleon, chameleonPlayer) {
+  roundNum++;
+
+  updateRoundDots('round-dots-rresult');
+  document.getElementById('round-label-rresult').textContent = `Round ${roundNum} of ${TOTAL_ROUNDS}`;
+
+  const resultBox = document.getElementById('round-result-box');
+  resultBox.className = 'vote-result-box ' + (won ? 'result-win' : 'result-lose');
+
+  let headline = '';
+  let detail = '';
+
+  if (yourRole === 'chameleon') {
+    if (won && !chameleonCaught) {
+      headline = 'You blended in perfectly!';
+      detail = `<p>Nobody caught you! The group voted for <strong>${allPlayers.find(p=>p.id===votedFor)?.name || 'someone else'}</strong> instead. You were the Chameleon all along.</p>`;
+    } else if (won && chameleonCaught && escapedCorrectly) {
+      headline = 'Caught — but you guessed the concept!';
+      detail = `<p>They caught you as the Chameleon, but your escape guess was correct: <strong>${currentConcept.word}</strong>. You escape with a win!</p>`;
+    } else {
+      headline = 'Caught and out!';
+      detail = `<p>They identified you as the Chameleon${escapedCorrectly === false && chameleonCaught ? ' and your escape guess was wrong' : ''}. The concept was <strong>${currentConcept.word}</strong>.</p>`;
+    }
+  } else {
+    if (won) {
+      headline = 'You caught the Chameleon!';
+      detail = `<p><strong>${chameleonPlayer.name}</strong> was the Chameleon! Their clue "${clues[chameleonPlayer.id]}" didn't quite fit. The concept was <strong>${currentConcept.word}</strong>.</p>`;
+    } else {
+      headline = 'Wrong vote — Chameleon escaped!';
+      detail = `<p>You voted for <strong>${votedFor ? allPlayers.find(p=>p.id===votedFor)?.name : '?'}</strong>, but the Chameleon was <strong>${chameleonPlayer.name}</strong>. The concept was <strong>${currentConcept.word}</strong>.</p>`;
+    }
+  }
+
+  document.getElementById('round-result-headline').textContent = headline;
+  document.getElementById('round-result-detail').innerHTML = detail;
+
+  // Player reveal row
+  const resultRow = document.getElementById('players-result-row');
+  resultRow.innerHTML = '';
+  allPlayers.forEach((p, idx) => {
+    const card = document.createElement('div');
+    const isChameleon = idx === chameleonIdx;
+    card.className = 'player-card' + (isChameleon ? ' chameleon-reveal' : '');
+    if (!isChameleon) card.className += ' correct-vote';
+    card.innerHTML = `
+      ${isChameleon ? '<div class="chameleon-badge">Chameleon</div>' : ''}
+      <div class="avatar">${p.avatar}</div>
+      <div class="player-name">${p.name}${p.id === 'you' ? ' (You)' : ''}</div>
+      <div class="clue-word">"${clues[p.id] || '—'}"</div>`;
+    resultRow.appendChild(card);
+  });
+
+  // Learning moment
+  document.getElementById('lm-title').textContent = currentConcept.word.charAt(0).toUpperCase() + currentConcept.word.slice(1);
+  document.getElementById('lm-desc').textContent = currentConcept.def;
+
+  // Game over?
+  const isGameOver = roundNum >= TOTAL_ROUNDS;
+  document.getElementById('game-over-card').style.display = isGameOver ? 'block' : 'none';
+  document.getElementById('next-round-wrap').style.display = isGameOver ? 'none' : 'block';
+
+  if (isGameOver) {
+    buildFinalResults();
+  } else {
+    document.getElementById('next-round-btn').textContent = `Round ${roundNum + 1} →`;
+  }
+
+  showPhase('phase-round-result');
+}
+
+function buildFinalResults() {
+  const wins = roundResults.filter(r => r.won).length;
+  const asChameleon = roundResults.filter(r => r.role === 'chameleon').length;
+  const caughtAsChameleon = roundResults.filter(r => r.role === 'chameleon' && !r.won).length;
+  const correctlyIdentified = roundResults.filter(r => r.role === 'player' && r.won).length;
+
+  document.getElementById('final-stats-row').innerHTML = `
+    <div class="stat-box"><div class="val">${wins}/${TOTAL_ROUNDS}</div><div class="lbl">Rounds Won</div></div>
+    <div class="stat-box"><div class="val">${asChameleon}</div><div class="lbl">Times Chameleon</div></div>
+    <div class="stat-box"><div class="val">${caughtAsChameleon}</div><div class="lbl">Times Caught</div></div>
+    <div class="stat-box"><div class="val">${correctlyIdentified}</div><div class="lbl">Chameleons Caught</div></div>
+  `;
+
+  const pct = Math.round((wins / TOTAL_ROUNDS) * 100);
+  let msg = '';
+  if (pct >= 80) msg = '<div class="alert alert-success">Excellent social cognition! You read the room extremely well.</div>';
+  else if (pct >= 60) msg = '<div class="alert alert-info">Good performance! Theory of Mind is a skill — it gets sharper with practice.</div>';
+  else msg = '<div class="alert alert-warning">Tricky, right? Social deduction requires simultaneously modeling multiple minds at once.</div>';
+
+  document.getElementById('final-message-area').innerHTML = msg;
+}
+
+function nextRound() {
+  startRound();
+}
+
+function restartGame() {
+  roundNum = 0;
+  roundResults = [];
+  document.getElementById('concept-reveal').classList.remove('show');
+  document.getElementById('conceptBtn').style.display = '';
+  showPhase('phase-intro');
+}
+
+function updateRoundDots(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i = 0; i < TOTAL_ROUNDS; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'round-dot';
+    dot.textContent = i + 1;
+    if (i < roundResults.length) {
+      dot.classList.add(roundResults[i].won ? 'win' : 'lose');
+    } else if (i === roundNum) {
+      dot.classList.add('current');
+    }
+    container.appendChild(dot);
+  }
+}
+
+function showConcept() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('conceptBtn').style.display = 'none';
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+
+</body>
+</html>

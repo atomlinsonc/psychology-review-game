@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Daily Brief — Fake News Memory Activity</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .newspaper-header {
+      text-align: center;
+      border-bottom: 4px double var(--text);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    .newspaper-header .pub-name {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      color: var(--text);
+      font-family: Georgia, serif;
+      text-transform: uppercase;
+    }
+    .newspaper-header .pub-date {
+      font-size: .8rem;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .brief-item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .brief-item:last-child { border-bottom: none; }
+    .brief-item .headline {
+      font-weight: 700;
+      font-size: .95rem;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .brief-item p {
+      font-size: .92rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .timer-bar-wrap {
+      position: sticky;
+      top: 52px;
+      z-index: 50;
+      background: #fff;
+      padding: 10px 0 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .timer-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .timer-info span { font-size: .85rem; color: var(--muted); }
+    .timer-info .timer-num {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Quiz styles */
+    .quiz-question {
+      margin-bottom: 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .quiz-question:last-child { border-bottom: none; }
+    .quiz-question .q-text {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .q-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      font-size: .78rem;
+      font-weight: 800;
+      margin-right: 8px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .mc-options { display: flex; flex-direction: column; gap: 8px; }
+    .mc-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .18s;
+      font-size: .95rem;
+    }
+    .mc-option:hover { border-color: var(--primary); background: #f0f3ff; }
+    .mc-option input[type="radio"] { accent-color: var(--primary); flex-shrink: 0; }
+    .mc-option.correct-reveal { border-color: var(--success); background: #eafaf1; }
+    .mc-option.wrong-reveal   { border-color: var(--accent);  background: #fff0f0; }
+
+    .result-icon { font-size: 1.1rem; margin-right: 4px; }
+    .false-memory-callout {
+      background: #fff3cd;
+      border: 2px solid #f39c12;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 10px;
+      font-size: .9rem;
+      color: #856404;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 10 of 31</div>
+  <h1>The Daily Brief — Fake News Memory Activity</h1>
+  <div class="category">False Memory Experiments</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE 0: Read Brief -->
+  <div class="phase active" id="phase-read">
+    <div class="instructions">
+      <p><strong>Instructions:</strong> Read this news brief carefully. You will be quizzed on it afterward.</p>
+      <p>The quiz begins when the timer ends — you will not be able to scroll back to re-read.</p>
+    </div>
+
+    <div class="card">
+      <div class="timer-bar-wrap">
+        <div class="timer-info">
+          <span>Read carefully — quiz begins in</span>
+          <span class="timer-num" id="read-countdown">45</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="read-progress-bar" style="width:100%;background:var(--accent);transition:width 1s linear;"></div>
+        </div>
+      </div>
+
+      <div class="newspaper-header">
+        <div class="pub-name">The Daily Brief</div>
+        <div class="pub-date">Wednesday Edition &nbsp;|&nbsp; Education &amp; Science</div>
+      </div>
+
+      <div class="brief-item">
+        <div class="headline">Sleep Study: 9+ Hours Linked to Higher Test Scores</div>
+        <p>Students who sleep nine or more hours per night scored 23% higher on standardized tests, according to researchers at Stanford University. The study followed 1,200 high school students over two semesters and found consistent gains across math, reading, and science assessments.</p>
+      </div>
+
+      <div class="brief-item">
+        <div class="headline">Local District to Launch 4-Day School Week Pilot</div>
+        <p>A local school district announced a new four-day school week pilot program starting next fall. Under the plan, Mondays will be designated as remote enrichment days. Officials say the change aims to reduce teacher burnout and improve student attendance rates.</p>
+      </div>
+
+      <div class="brief-item">
+        <div class="headline">Morning Coffee May Boost Short-Term Memory, Scientists Say</div>
+        <p>Scientists confirm that regular coffee consumption is linked to improved short-term memory by up to 15%, according to a new meta-analysis reviewing 40 studies. Researchers caution that the effect appears strongest in moderate consumers — roughly one to two cups per day.</p>
+      </div>
+
+      <div class="brief-item">
+        <div class="headline">Study App "StudySync" Surpasses 2 Million Downloads</div>
+        <p>The spaced-repetition app StudySync has been downloaded more than 2 million times since its release eight months ago. The app uses an algorithm to schedule review sessions at optimal intervals, and users report retaining information significantly longer than with traditional study methods.</p>
+      </div>
+
+      <div class="brief-item">
+        <div class="headline">Teen Social Media Use Drops for Second Straight Year</div>
+        <p>Teen social media use declined 8% last year according to new data from the Pew Research Center. Researchers attribute the shift partly to growing awareness of screen time effects and a rise in offline hobby communities among the 13–17 age group.</p>
+      </div>
+
+      <div style="text-align:center;margin-top:24px;">
+        <button class="btn btn-primary" id="start-quiz-btn" style="display:none;" onclick="startQuiz()">I'm Ready — Start the Quiz →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 1: Quiz -->
+  <div class="phase" id="phase-quiz">
+    <div class="instructions">
+      <p><strong>Answer each question based on what you just read.</strong> Choose the best answer — do not guess randomly. Some questions may test whether you remember details that were never there.</p>
+    </div>
+    <div class="card">
+      <h2>Recall Quiz — 7 Questions</h2>
+      <div id="quiz-questions"></div>
+      <div id="quiz-error" style="margin-bottom:12px;"></div>
+      <button class="btn btn-accent btn-lg" onclick="submitQuiz()">Submit All Answers</button>
+    </div>
+  </div>
+
+  <!-- PHASE 2: Results -->
+  <div class="phase" id="phase-results">
+    <div class="card">
+      <h2>Your Score</h2>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="val" id="stat-score">0/7</div>
+          <div class="lbl">Questions Correct</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="stat-pct">0%</div>
+          <div class="lbl">Accuracy</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="stat-q7">—</div>
+          <div class="lbl">False Memory Trap (Q7)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Question-by-Question Review</h2>
+      <div id="results-detail"></div>
+    </div>
+
+    <div class="concept-reveal show" id="concept-reveal">
+      <h3>Concept Revealed: Misinformation &amp; Source Confusion</h3>
+      <p><strong>Misinformation &amp; Source Confusion</strong> — Even after reading a brief article moments ago, most people misremember details — and some will "remember" information that was never there (like question 7). This is called source monitoring error: we remember the gist of information but confuse where details came from or add details that seem plausible. This is exactly how misinformation spreads and becomes "remembered" as fact.</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="09-childhood-memory.html" class="btn btn-outline">← Prev: Childhood Memory</a>
+    <a href="11-mock-trial.html" class="btn btn-primary">Next: Mock Trial →</a>
+  </div>
+
+</div>
+
+<script>
+  const QUESTIONS = [
+    {
+      id: 1,
+      text: 'According to the study, students who sleep 9+ hours scored how much higher on tests?',
+      options: ['15%', '19%', '23%', '31%'],
+      answer: '23%',
+      isTrap: false
+    },
+    {
+      id: 2,
+      text: 'Which university conducted the sleep study?',
+      options: ['Harvard', 'Stanford', 'MIT', 'Yale'],
+      answer: 'Stanford',
+      isTrap: false
+    },
+    {
+      id: 3,
+      text: 'When does the 4-day school week pilot program start?',
+      options: ['This fall', 'Next fall', 'Next spring', 'Already started'],
+      answer: 'Next fall',
+      isTrap: false
+    },
+    {
+      id: 4,
+      text: 'Coffee improves short-term memory by up to...',
+      options: ['10%', '15%', '20%', '25%'],
+      answer: '15%',
+      isTrap: false
+    },
+    {
+      id: 5,
+      text: 'How many times was StudySync downloaded?',
+      options: ['1 million', '2 million', '5 million', '10 million'],
+      answer: '2 million',
+      isTrap: false
+    },
+    {
+      id: 6,
+      text: 'Teen social media use declined by what percentage?',
+      options: ['5%', '8%', '12%', '15%'],
+      answer: '8%',
+      isTrap: false
+    },
+    {
+      id: 7,
+      text: 'The brief mentioned that the sleep study was funded by a tech company.',
+      options: ['True', 'False'],
+      answer: 'False',
+      isTrap: true,
+      trapNote: 'This detail was NEVER in the article. If you answered True, your brain filled in a plausible detail that was not there — a textbook false memory.'
+    }
+  ];
+
+  let readTimer = null;
+
+  // Build quiz
+  function buildQuiz() {
+    const container = document.getElementById('quiz-questions');
+    container.innerHTML = QUESTIONS.map(q => `
+      <div class="quiz-question" id="qq-${q.id}">
+        <div class="q-text"><span class="q-num">${q.id}</span>${q.text}</div>
+        <div class="mc-options">
+          ${q.options.map((opt, i) => `
+            <label class="mc-option" id="opt-${q.id}-${i}">
+              <input type="radio" name="q${q.id}" value="${opt}" />
+              ${opt}
+            </label>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    // Make clicking label select radio
+    document.querySelectorAll('.mc-option').forEach(label => {
+      label.addEventListener('click', () => {
+        const radio = label.querySelector('input[type="radio"]');
+        radio.checked = true;
+      });
+    });
+  }
+
+  // Read timer
+  window.addEventListener('DOMContentLoaded', () => {
+    buildQuiz();
+    let secs = 45;
+    const countEl = document.getElementById('read-countdown');
+    const barEl   = document.getElementById('read-progress-bar');
+    const btnEl   = document.getElementById('start-quiz-btn');
+
+    readTimer = setInterval(() => {
+      secs--;
+      countEl.textContent = secs;
+      barEl.style.width = `${(secs / 45) * 100}%`;
+      if (secs <= 20) btnEl.style.display = 'inline-block';
+      if (secs <= 0) {
+        clearInterval(readTimer);
+        startQuiz();
+      }
+    }, 1000);
+  });
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function startQuiz() {
+    clearInterval(readTimer);
+    showPhase('phase-quiz');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function submitQuiz() {
+    // Check all answered
+    let allAnswered = true;
+    QUESTIONS.forEach(q => {
+      const sel = document.querySelector(`input[name="q${q.id}"]:checked`);
+      if (!sel) allAnswered = false;
+    });
+
+    if (!allAnswered) {
+      document.getElementById('quiz-error').innerHTML = '<div class="alert alert-danger">Please answer all 7 questions before submitting.</div>';
+      return;
+    }
+
+    let correct = 0;
+    let q7Result = '';
+    const details = [];
+
+    QUESTIONS.forEach(q => {
+      const sel = document.querySelector(`input[name="q${q.id}"]:checked`);
+      const chosen = sel ? sel.value : '';
+      const isRight = chosen === q.answer;
+      if (isRight) correct++;
+      if (q.id === 7) q7Result = isRight ? 'Correct' : 'FELL FOR IT';
+      details.push({ q, chosen, isRight });
+    });
+
+    // Stats
+    document.getElementById('stat-score').textContent = `${correct}/7`;
+    document.getElementById('stat-pct').textContent   = `${Math.round((correct / 7) * 100)}%`;
+    document.getElementById('stat-q7').textContent    = q7Result;
+    if (q7Result === 'FELL FOR IT') {
+      document.getElementById('stat-q7').style.color = 'var(--accent)';
+    } else {
+      document.getElementById('stat-q7').style.color = 'var(--success)';
+    }
+
+    // Detail
+    const detailHtml = details.map(({ q, chosen, isRight }) => {
+      const correctClass = isRight ? 'alert-success' : 'alert-danger';
+      const icon = isRight ? '✓' : '✗';
+      let extra = '';
+      if (q.isTrap && !isRight) {
+        extra = `<div class="false-memory-callout">⚠️ False Memory Alert! ${q.trapNote}</div>`;
+      }
+      return `
+        <div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border);">
+          <div style="font-weight:600;margin-bottom:8px;font-size:.95rem;"><span class="q-num">${q.id}</span>${q.text}</div>
+          <div class="alert ${correctClass}" style="margin:0 0 6px;">
+            <span class="result-icon">${icon}</span>
+            You answered: <strong>${chosen}</strong>
+            ${!isRight ? ` — Correct answer: <strong>${q.answer}</strong>` : ''}
+          </div>
+          ${extra}
+        </div>`;
+    }).join('');
+
+    document.getElementById('results-detail').innerHTML = detailHtml;
+
+    showPhase('phase-results');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

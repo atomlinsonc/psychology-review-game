@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taste &amp; Smell Integration Lab</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .condition-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .cond-a { background: #e3f0ff; border: 2px solid #2980b9; }
+    .cond-b { background: #eafaf1; border: 2px solid #27ae60; }
+    .cond-icon { font-size: 2.2rem; }
+    .cond-label { font-weight: 700; font-size: 1rem; }
+    .cond-sublabel { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+
+    .food-description {
+      background: #f8f9ff;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .food-description strong { color: var(--primary); }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .option-btn {
+      padding: 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-bg);
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.18s;
+      text-align: center;
+    }
+    .option-btn:hover { border-color: var(--primary); background: #eef2ff; transform: translateY(-1px); }
+    .option-btn.selected { border-color: var(--primary); background: #eef2ff; color: var(--primary); }
+    .option-btn.correct { border-color: var(--success); background: #eafaf1; color: #155724; }
+    .option-btn.incorrect { border-color: var(--accent); background: #fff0f0; color: #721c24; }
+    .option-btn.acceptable { border-color: var(--warning); background: #fff9e6; color: #856404; }
+    .option-btn:disabled { cursor: default; transform: none; }
+
+    .progress-dots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: 16px 0;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+    .dot.done-correct { background: var(--success); }
+    .dot.done-wrong   { background: var(--accent); }
+    .dot.done-partial { background: var(--warning); }
+    .dot.current      { background: var(--primary); }
+
+    .condition-counter {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: .88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .cond-pip {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+
+    .comparison-bars {
+      margin: 16px 0;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .bar-row-label {
+      min-width: 160px;
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .bar-track {
+      flex: 1;
+      background: var(--border);
+      border-radius: 99px;
+      height: 26px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      padding-left: 12px;
+      font-size: .85rem;
+      font-weight: 700;
+      color: #fff;
+      transition: width 1s ease;
+    }
+    .bar-fill-a { background: #2980b9; }
+    .bar-fill-b { background: #27ae60; }
+
+    .fact-panel {
+      background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+      border: 2px solid #ff9800;
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin: 16px 0;
+    }
+    .fact-panel h3 { color: #e65100; margin-bottom: 8px; font-size: 1rem; }
+    .fact-panel p  { color: var(--text); font-size: .92rem; margin: 0; }
+
+    .score-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      margin: 0 auto 8px;
+    }
+    .score-circle .big { font-size: 1.6rem; }
+    .score-circle .small { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; }
+    .score-a { background: #d1ecf1; color: #0c5460; border: 3px solid #2980b9; }
+    .score-b { background: #d4edda; color: #155724; border: 3px solid #27ae60; }
+
+    .food-challenge-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .challenge-num {
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 20 of 31</div>
+  <h1>Taste &amp; Smell Integration Lab</h1>
+  <div class="category">Sensation &amp; Perception Labs</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE: Intro -->
+  <div class="phase active" id="phase-intro">
+    <div class="instructions">
+      <p><strong>Instructions:</strong> In this simulation, you will test how smell affects taste perception. Complete 6 food challenges — first with your "nose pinched" (no smell cues), then with your "nose released" (smell cues added). See how much your accuracy improves!</p>
+    </div>
+
+    <div class="card">
+      <h2>Two Conditions</h2>
+      <div class="condition-header cond-a">
+        <div class="cond-icon">🤧</div>
+        <div>
+          <div class="cond-label">Condition A — Nose Pinched</div>
+          <div class="cond-sublabel">Only texture &amp; temperature cues. No smell. No color.</div>
+        </div>
+      </div>
+      <div class="condition-header cond-b">
+        <div class="cond-icon">👃</div>
+        <div>
+          <div class="cond-label">Condition B — Nose Released</div>
+          <div class="cond-sublabel">Full cues: smell + texture + temperature.</div>
+        </div>
+      </div>
+
+      <div class="fact-panel">
+        <h3>Did You Know?</h3>
+        <p>Smell accounts for approximately <strong>80% of what we perceive as flavor</strong>. This is why food tastes bland when you have a stuffy nose.</p>
+      </div>
+
+      <button class="btn btn-accent btn-lg" onclick="startActivity()">Begin Lab →</button>
+    </div>
+  </div>
+
+  <!-- PHASE: Challenge -->
+  <div class="phase" id="phase-challenge">
+    <div class="card">
+      <div class="food-challenge-header">
+        <span class="challenge-num" id="challenge-num-label">Challenge 1 of 6</span>
+        <div class="progress-dots" id="progress-dots"></div>
+      </div>
+
+      <!-- Condition toggle indicator -->
+      <div id="condition-display"></div>
+
+      <div class="food-description" id="food-description"></div>
+
+      <p style="font-size:.9rem;color:var(--muted);margin-bottom:10px;font-weight:600;">What food is this?</p>
+      <div class="options-grid" id="options-grid"></div>
+      <div id="challenge-feedback" style="margin-top:12px;"></div>
+      <button class="btn btn-primary" id="next-challenge-btn" style="display:none;margin-top:14px;" onclick="nextChallenge()">Next →</button>
+    </div>
+  </div>
+
+  <!-- PHASE: Between Conditions -->
+  <div class="phase" id="phase-between">
+    <div class="card">
+      <h2>Condition A Complete — Nose Pinched</h2>
+      <p style="color:var(--muted);margin-bottom:16px;">You've finished all 6 challenges without smell cues. Here's how you did:</p>
+      <div id="between-score" class="stat-row"></div>
+      <div class="alert alert-info" style="margin:14px 0;">
+        Now you'll repeat the same 6 foods, but this time <strong>smell cues are added</strong>. See if your accuracy improves!
+      </div>
+      <button class="btn btn-success btn-lg" onclick="startConditionB()">Start Condition B — Nose Released →</button>
+    </div>
+  </div>
+
+  <!-- PHASE: Results -->
+  <div class="phase" id="phase-results">
+    <div class="card">
+      <h2>Your Results</h2>
+      <div class="stat-row" id="your-results-stats"></div>
+      <div id="your-results-message" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Simulated Class Data</h2>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:16px;">Based on research findings on olfaction and flavor perception:</p>
+      <div class="comparison-bars">
+        <div class="bar-row">
+          <div class="bar-row-label">🤧 Nose Pinched</div>
+          <div class="bar-track">
+            <div class="bar-fill bar-fill-a" id="bar-a" style="width:0%">41%</div>
+          </div>
+          <span style="font-weight:700;color:#2980b9;min-width:36px;">41%</span>
+        </div>
+        <div class="bar-row">
+          <div class="bar-row-label">👃 Nose Released</div>
+          <div class="bar-track">
+            <div class="bar-fill bar-fill-b" id="bar-b" style="width:0%">89%</div>
+          </div>
+          <span style="font-weight:700;color:#27ae60;min-width:36px;">89%</span>
+        </div>
+        <div class="bar-row">
+          <div class="bar-row-label">Your Cond. A</div>
+          <div class="bar-track">
+            <div class="bar-fill" id="bar-your-a" style="width:0%;background:#5b8dd9;"></div>
+          </div>
+          <span id="bar-your-a-label" style="font-weight:700;color:#5b8dd9;min-width:36px;"></span>
+        </div>
+        <div class="bar-row">
+          <div class="bar-row-label">Your Cond. B</div>
+          <div class="bar-track">
+            <div class="bar-fill" id="bar-your-b" style="width:0%;background:#52c478;"></div>
+          </div>
+          <span id="bar-your-b-label" style="font-weight:700;color:#52c478;min-width:36px;"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Per-Food Review</h2>
+      <div id="per-food-review"></div>
+    </div>
+
+    <div class="fact-panel">
+      <h3>Why Does This Happen?</h3>
+      <p>Without olfactory input, identification drops to near-chance levels for foods with similar texture and temperature. This is why astronauts report that food tastes bland in space — weightlessness causes fluids to shift toward the head, effectively stuffing their nose.</p>
+    </div>
+
+    <button class="btn btn-primary btn-lg" onclick="showConcept()" id="conceptBtn" style="margin-bottom:20px;">Reveal Concept</button>
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>Concept Revealed: Multisensory Integration — Smell and Taste</h3>
+      <p><strong>Multisensory Integration: Smell and Taste</strong> — What we call "taste" is really flavor — a combination of taste (gustation, 5 basic tastes), smell (olfaction, ~10,000 scents), texture, temperature, and even sound (the crunch of chips). Smell contributes ~80% of flavor perception. When olfactory input is removed, identification drops to near-chance levels. This is why astronauts report that food tastes bland in space — weightlessness causes fluids to shift toward the head, effectively stuffing their nose.</p>
+    </div>
+
+    <button class="btn btn-outline" onclick="restartAll()" style="margin-bottom:20px;">Try Again</button>
+  </div>
+
+  <div class="activity-nav">
+    <a href="19-stroop.html" class="btn btn-outline">← Prev: Stroop Effect</a>
+    <a href="21-sensory-adaptation.html" class="btn btn-primary">Next: Sensory Adaptation →</a>
+  </div>
+
+</div>
+
+<script>
+  const FOODS = [
+    {
+      pair: 'Apple / Pear',
+      descA: 'Sweet, firm, slightly grainy texture. Cool temperature. Watery juice.',
+      descB: 'Sweet, firm, slightly grainy texture. Fresh, crisp, classic apple scent.',
+      options: ['Apple', 'Pear', 'Peach', 'Plum'],
+      correctA: ['Apple', 'Pear'],   // both acceptable without smell
+      correctB: 'Apple',
+      explanation: 'Without smell, apple and pear feel nearly identical. The apple scent makes identification clear.',
+    },
+    {
+      pair: 'Coffee / Tea',
+      descA: 'Hot liquid. Slightly bitter. No distinct aroma detectable.',
+      descB: 'Hot liquid. Slightly bitter. Rich, roasted, dark coffee aroma.',
+      options: ['Coffee', 'Tea', 'Cocoa', 'Broth'],
+      correctA: ['Coffee', 'Tea'],
+      correctB: 'Coffee',
+      explanation: 'Coffee and tea share similar temperature and bitterness. The roasted aroma is the key differentiator.',
+    },
+    {
+      pair: 'Strawberry / Raspberry',
+      descA: 'Sweet-tart. Soft, seedy texture. Cool temperature. Moist.',
+      descB: 'Sweet-tart. Soft, seedy texture. Bright, floral strawberry scent.',
+      options: ['Strawberry', 'Raspberry', 'Blackberry', 'Cherry'],
+      correctA: ['Strawberry', 'Raspberry'],
+      correctB: 'Strawberry',
+      explanation: 'Strawberries and raspberries are nearly indistinguishable by texture alone. Their distinct scents set them apart.',
+    },
+    {
+      pair: 'Lemon / Lime',
+      descA: 'Intensely sour. Juicy, slightly rough pulp. Cool and wet.',
+      descB: 'Intensely sour. Juicy pulp. Bright, sharp citrus-floral lemon zest scent.',
+      options: ['Lemon', 'Lime', 'Grapefruit', 'Orange'],
+      correctA: ['Lemon', 'Lime'],
+      correctB: 'Lemon',
+      explanation: 'Both lemon and lime are intensely sour with similar textures. The distinct citrus scent profiles differentiate them.',
+    },
+    {
+      pair: 'Cinnamon / Nutmeg',
+      descA: 'Dry, fine powder. Faintly warm on tongue. Neutral texture.',
+      descB: 'Dry, fine powder. Warm on tongue. Sweet, woody, bark-like cinnamon aroma.',
+      options: ['Cinnamon', 'Nutmeg', 'Clove', 'Ginger'],
+      correctA: ['Cinnamon', 'Nutmeg'],
+      correctB: 'Cinnamon',
+      explanation: 'Cinnamon and nutmeg share warm, dry textures. Their volatile aroma compounds are completely distinct.',
+    },
+    {
+      pair: 'Vanilla / Almond',
+      descA: 'Liquid extract. Slightly sweet. Thin, watery consistency.',
+      descB: 'Liquid extract. Slightly sweet. Warm, floral, creamy vanilla bean scent.',
+      options: ['Vanilla', 'Almond', 'Coconut', 'Maple'],
+      correctA: ['Vanilla', 'Almond'],
+      correctB: 'Vanilla',
+      explanation: 'Vanilla and almond extracts are identical in texture and sweetness. Smell is the sole differentiator.',
+    },
+  ];
+
+  let conditionA_answers = [];
+  let conditionB_answers = [];
+  let currentCondition = 'A';
+  let currentFoodIdx = 0;
+
+  function startActivity() {
+    currentCondition = 'A';
+    currentFoodIdx = 0;
+    conditionA_answers = [];
+    conditionB_answers = [];
+    showPhase('phase-challenge');
+    renderChallenge();
+  }
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function buildDots(answers, total) {
+    let html = '';
+    for (let i = 0; i < total; i++) {
+      const ans = answers[i];
+      let cls = 'dot';
+      if (i === currentFoodIdx && !ans) cls += ' current';
+      else if (ans === 'correct') cls += ' done-correct';
+      else if (ans === 'wrong') cls += ' done-wrong';
+      else if (ans === 'partial') cls += ' done-partial';
+      html += `<div class="${cls}"></div>`;
+    }
+    return html;
+  }
+
+  function renderChallenge() {
+    const food = FOODS[currentFoodIdx];
+    const answers = currentCondition === 'A' ? conditionA_answers : conditionB_answers;
+
+    document.getElementById('challenge-num-label').textContent = `Challenge ${currentFoodIdx + 1} of 6`;
+    document.getElementById('progress-dots').innerHTML = buildDots(answers, 6);
+
+    const condEl = document.getElementById('condition-display');
+    if (currentCondition === 'A') {
+      condEl.innerHTML = `<div class="condition-header cond-a"><div class="cond-icon">🤧</div><div><div class="cond-label">Condition A — Nose Pinched</div><div class="cond-sublabel">No smell cues. Texture &amp; temperature only.</div></div></div>`;
+    } else {
+      condEl.innerHTML = `<div class="condition-header cond-b"><div class="cond-icon">👃</div><div><div class="cond-label">Condition B — Nose Released</div><div class="cond-sublabel">Smell cues now available.</div></div></div>`;
+    }
+
+    document.getElementById('food-description').innerHTML =
+      currentCondition === 'A' ? food.descA : food.descB;
+
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+    food.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => handleFoodAnswer(opt, food, btn);
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('challenge-feedback').innerHTML = '';
+    document.getElementById('next-challenge-btn').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleFoodAnswer(chosen, food, btn) {
+    document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    btn.classList.add('selected');
+
+    const answers = currentCondition === 'A' ? conditionA_answers : conditionB_answers;
+    let resultClass, resultText, dotClass;
+
+    if (currentCondition === 'A') {
+      const isAcceptable = food.correctA.includes(chosen);
+      if (isAcceptable) {
+        btn.classList.add('acceptable');
+        resultText = `<div class="alert alert-warning">Both <strong>${food.correctA.join('</strong> and <strong>')}</strong> are acceptable without smell cues — they're nearly indistinguishable!</div>`;
+        dotClass = 'partial';
+        answers.push('partial');
+      } else {
+        btn.classList.add('incorrect');
+        resultText = `<div class="alert alert-danger">Incorrect. Without smell, this is very difficult — <strong>${food.correctA.join(' or ')}</strong> were both acceptable guesses.</div>`;
+        dotClass = 'wrong';
+        answers.push('wrong');
+      }
+      // Mark the acceptable options
+      document.querySelectorAll('.option-btn').forEach(b => {
+        if (food.correctA.includes(b.textContent)) b.classList.add('acceptable');
+      });
+    } else {
+      if (chosen === food.correctB) {
+        btn.classList.add('correct');
+        resultText = `<div class="alert alert-success">Correct! The smell cue makes <strong>${food.correctB}</strong> easy to identify.</div>`;
+        dotClass = 'correct';
+        answers.push('correct');
+      } else {
+        btn.classList.add('incorrect');
+        resultText = `<div class="alert alert-danger">Not quite — the correct answer was <strong>${food.correctB}</strong>. ${food.explanation}</div>`;
+        dotClass = 'wrong';
+        answers.push('wrong');
+        document.querySelectorAll('.option-btn').forEach(b => {
+          if (b.textContent === food.correctB) b.classList.add('correct');
+        });
+      }
+    }
+
+    document.getElementById('challenge-feedback').innerHTML = resultText;
+    document.getElementById('progress-dots').innerHTML = buildDots(answers, 6);
+    document.getElementById('next-challenge-btn').style.display = 'inline-block';
+
+    if (currentFoodIdx === 5 && currentCondition === 'A') {
+      document.getElementById('next-challenge-btn').textContent = 'See Condition A Results →';
+    } else if (currentFoodIdx === 5 && currentCondition === 'B') {
+      document.getElementById('next-challenge-btn').textContent = 'See Final Results →';
+    } else {
+      document.getElementById('next-challenge-btn').textContent = 'Next Food →';
+    }
+  }
+
+  function nextChallenge() {
+    if (currentFoodIdx < 5) {
+      currentFoodIdx++;
+      renderChallenge();
+    } else if (currentCondition === 'A') {
+      showBetween();
+    } else {
+      showResults();
+    }
+  }
+
+  function showBetween() {
+    const correct = conditionA_answers.filter(a => a === 'partial' || a === 'correct').length;
+    const pct = Math.round((correct / 6) * 100);
+    document.getElementById('between-score').innerHTML = `
+      <div class="stat-box">
+        <div class="val">${correct}/6</div>
+        <div class="lbl">Acceptable Answers</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${pct}%</div>
+        <div class="lbl">Accuracy</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">~41%</div>
+        <div class="lbl">Class Average</div>
+      </div>`;
+    showPhase('phase-between');
+  }
+
+  function startConditionB() {
+    currentCondition = 'B';
+    currentFoodIdx = 0;
+    showPhase('phase-challenge');
+    renderChallenge();
+  }
+
+  function showResults() {
+    showPhase('phase-results');
+
+    const aCorrect = conditionA_answers.filter(a => a !== 'wrong').length;
+    const bCorrect = conditionB_answers.filter(a => a === 'correct').length;
+    const aPct = Math.round((aCorrect / 6) * 100);
+    const bPct = Math.round((bCorrect / 6) * 100);
+    const improvement = bPct - aPct;
+
+    document.getElementById('your-results-stats').innerHTML = `
+      <div class="stat-box" style="text-align:center;">
+        <div class="score-circle score-a" style=""><div class="big">${aPct}%</div><div class="small">Cond. A</div></div>
+        <div class="lbl">Nose Pinched</div>
+      </div>
+      <div class="stat-box" style="text-align:center;">
+        <div class="score-circle score-b"><div class="big">${bPct}%</div><div class="small">Cond. B</div></div>
+        <div class="lbl">Nose Released</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" style="color:${improvement >= 0 ? 'var(--success)' : 'var(--accent)'};">${improvement >= 0 ? '+' : ''}${improvement}%</div>
+        <div class="lbl">Improvement</div>
+      </div>`;
+
+    let msg = improvement > 20
+      ? `<div class="alert alert-success">Your accuracy improved by <strong>${improvement}%</strong> when smell was added — a strong demonstration of olfactory contribution to flavor perception!</div>`
+      : improvement > 0
+      ? `<div class="alert alert-info">Your accuracy improved by <strong>${improvement}%</strong>. Even small improvements confirm the role of smell in flavor identification.</div>`
+      : `<div class="alert alert-warning">Your scores were similar across conditions — this sometimes happens when texture cues are strong. Real-world nasal occlusion studies consistently show the ~41% vs ~89% pattern.</div>`;
+    document.getElementById('your-results-message').innerHTML = msg;
+
+    // Animated bars — trigger after small delay
+    setTimeout(() => {
+      document.getElementById('bar-a').style.width = '41%';
+      document.getElementById('bar-b').style.width = '89%';
+      document.getElementById('bar-your-a').style.width = aPct + '%';
+      document.getElementById('bar-your-a').textContent = aPct + '%';
+      document.getElementById('bar-your-a-label').textContent = aPct + '%';
+      document.getElementById('bar-your-b').style.width = bPct + '%';
+      document.getElementById('bar-your-b').textContent = bPct + '%';
+      document.getElementById('bar-your-b-label').textContent = bPct + '%';
+    }, 200);
+
+    // Per-food review
+    let reviewHtml = '<table><thead><tr><th>Food Pair</th><th>Cond. A</th><th>Cond. B</th><th>Explanation</th></tr></thead><tbody>';
+    FOODS.forEach((food, i) => {
+      const aRes = conditionA_answers[i];
+      const bRes = conditionB_answers[i];
+      const aIcon = aRes === 'wrong' ? '✗' : '~';
+      const bIcon = bRes === 'correct' ? '✓' : '✗';
+      const aColor = aRes === 'wrong' ? '#e84545' : '#f39c12';
+      const bColor = bRes === 'correct' ? '#27ae60' : '#e84545';
+      reviewHtml += `<tr>
+        <td><strong>${food.pair}</strong></td>
+        <td style="color:${aColor};font-weight:700;">${aIcon}</td>
+        <td style="color:${bColor};font-weight:700;">${bIcon}</td>
+        <td style="font-size:.85rem;color:var(--muted);">${food.explanation}</td>
+      </tr>`;
+    });
+    reviewHtml += '</tbody></table>';
+    document.getElementById('per-food-review').innerHTML = reviewHtml;
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('conceptBtn').style.display = 'none';
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function restartAll() {
+    showPhase('phase-intro');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public Goods Game — Three Versions</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .version-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .version-tab {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .88rem;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .version-tab.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+    .version-panel { display: none; }
+    .version-panel.active { display: block; }
+
+    .token-slider-wrap {
+      margin: 16px 0;
+    }
+    .token-slider-wrap label {
+      font-weight: 700;
+      font-size: .95rem;
+      color: var(--primary);
+      display: block;
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 6px;
+    }
+    .slider-readout {
+      display: flex;
+      justify-content: space-between;
+      font-size: .85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .slider-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+    }
+
+    .player-contrib-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .player-contrib-row:last-child { border-bottom: none; }
+    .pc-name { width: 120px; font-weight: 700; font-size: .9rem; }
+    .pc-bar-wrap { flex: 1; background: var(--border); border-radius: 99px; height: 10px; overflow: hidden; }
+    .pc-bar { height: 100%; border-radius: 99px; transition: width .5s; }
+    .pc-amt { width: 60px; text-align: right; font-size: .88rem; font-weight: 700; color: var(--primary); }
+
+    .round-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 80px;
+      margin: 12px 0;
+    }
+    .round-bar-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .round-bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      background: var(--primary);
+      transition: height .5s;
+      min-height: 3px;
+    }
+    .round-bar-lbl { font-size: .7rem; color: var(--muted); margin-top: 3px; }
+
+    .payoff-box {
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 12px 0;
+    }
+    .payoff-box .calc-line { font-family: monospace; font-size: .9rem; margin-bottom: 4px; }
+    .payoff-box .calc-result { font-weight: 800; color: var(--primary); font-size: 1.05rem; }
+
+    .match-calc {
+      background: #eafaf1;
+      border: 2px solid var(--success);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 12px 0;
+    }
+    .match-calc .calc-line { font-family: monospace; font-size: .9rem; margin-bottom: 4px; }
+
+    .punishment-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .punishment-row .pr-name { font-weight: 700; font-size: .9rem; }
+    .punishment-row .pr-contrib { font-size: .85rem; color: var(--muted); }
+    .punishment-row .pr-payout { font-size: .9rem; font-weight: 700; color: var(--primary); }
+    .btn-punish {
+      padding: 4px 12px;
+      font-size: .8rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-punish:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .v1-round-status {
+      font-size: .85rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 24 of 31</div>
+  <h1>Public Goods Game — Three Versions</h1>
+  <div class="category">Economics &amp; Game Theory</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="instructions">
+      <p>Three versions of the classic Public Goods game. Each version demonstrates a different aspect of how individuals behave when personal and collective incentives conflict.</p>
+      <p>Complete all three versions to unlock the concept reveal.</p>
+    </div>
+    <div class="version-tabs">
+      <div class="version-tab active" onclick="switchVersion(0)">Version 1: Climate Action</div>
+      <div class="version-tab" onclick="switchVersion(1)">Version 2: 401k Match</div>
+      <div class="version-tab" onclick="switchVersion(2)">Version 3: Punishment</div>
+    </div>
+  </div>
+
+  <!-- VERSION 1: Climate Action -->
+  <div class="version-panel active" id="v1">
+    <div class="card">
+      <h2>Version 1 — Climate Action</h2>
+      <p style="color:var(--muted);font-size:.9rem;">5 countries, each has <strong>10 carbon credits</strong> per round. All contributions go into a pool, multiplied by 1.5, and split equally among all 5 countries. Run 5 rounds and watch what happens to contributions.</p>
+
+      <div class="v1-round-status">Round <span id="v1-round">1</span> of 5</div>
+
+      <div class="token-slider-wrap">
+        <label>Your contribution (carbon credits): <span id="v1-slider-val" class="slider-value">5</span></label>
+        <input type="range" min="0" max="10" value="5" id="v1-slider" oninput="updateV1Slider()" />
+        <div class="slider-readout"><span>0 (free ride)</span><span>10 (all in)</span></div>
+      </div>
+
+      <div id="v1-preview" class="payoff-box">
+        <div class="calc-line" id="v1-prev-line1">Your contribution: 5 credits</div>
+        <div class="calc-line" id="v1-prev-line2">You keep: 5 credits</div>
+        <div class="calc-line" id="v1-prev-line3">Pool estimate (if others contribute ~5 avg): 5+5+5+5+5=25 × 1.5 = 37.5 ÷ 5 = 7.5 each</div>
+        <div class="calc-result" id="v1-prev-result">Your estimated total: 5 (kept) + 7.5 (from pool) = 12.5</div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitV1Round()">Submit Round <span id="v1-round-btn">1</span></button>
+
+      <div id="v1-round-results" style="margin-top:16px;display:none;">
+        <h3>Round Results</h3>
+        <div id="v1-player-contribs"></div>
+        <div class="payoff-box" style="margin-top:12px;" id="v1-round-payoff"></div>
+      </div>
+
+      <div id="v1-history" style="margin-top:16px;display:none;">
+        <h3>Contribution History (Avg per Round)</h3>
+        <div class="round-chart" id="v1-chart"></div>
+        <p style="color:var(--muted);font-size:.85rem;font-style:italic;" id="v1-trend-note"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERSION 2: 401k -->
+  <div class="version-panel" id="v2">
+    <div class="card">
+      <h2>Version 2 — Retirement Savings (401k Match)</h2>
+      <p style="color:var(--muted);font-size:.9rem;">You earn <strong>$1,000/month</strong>. Your employer matches 50% of your 401k contribution, up to $500/month. How much should you contribute?</p>
+
+      <div class="token-slider-wrap">
+        <label>Your monthly 401k contribution: <span id="v2-slider-val" class="slider-value">$250</span></label>
+        <input type="range" min="0" max="1000" step="50" value="250" id="v2-slider" oninput="updateV2Slider()" />
+        <div class="slider-readout"><span>$0</span><span>$1,000</span></div>
+      </div>
+
+      <div class="match-calc" id="v2-calc">
+        <div class="calc-line" id="v2-line1">Your contribution: $250</div>
+        <div class="calc-line" id="v2-line2">Employer match (50%): $125</div>
+        <div class="calc-line" id="v2-line3">Total in 401k: $375</div>
+        <div class="calc-line" id="v2-line4">Take-home pay: $750</div>
+        <div class="calc-line" id="v2-line5">Instant return on your $250: +50% ($125 free money)</div>
+        <div class="calc-result" id="v2-result">Net worth change: $375 (401k) + $750 (take-home) = $1,125 out of $1,000 earned</div>
+      </div>
+
+      <div class="alert alert-info" style="margin-top:12px;" id="v2-tip">
+        Move the slider and watch what happens at the $500 match limit.
+      </div>
+
+      <div id="v2-questions" style="margin-top:16px;">
+        <h3>Analysis Questions</h3>
+        <p style="color:var(--muted);font-size:.9rem;">Click to reveal answers:</p>
+        <button class="btn btn-outline" style="margin:6px 4px;" onclick="revealV2Q(1)">Q1: What's the dominant strategy?</button>
+        <button class="btn btn-outline" style="margin:6px 4px;" onclick="revealV2Q(2)">Q2: How is this different from Version 1?</button>
+        <div id="v2-a1" class="alert alert-success" style="display:none;margin-top:8px;">
+          <strong>Contribute up to the match limit ($500).</strong> Every dollar you put in up to $500 generates a 50% instant return. This is a guaranteed +50% return — far better than almost any investment. Contributing $0 to $500 is the dominant strategy.
+        </div>
+        <div id="v2-a2" class="alert alert-info" style="display:none;margin-top:8px;">
+          <strong>In Version 1, free riding was individually rational.</strong> Here, contributing IS individually rational because the employer's match creates a private incentive aligned with contributing. This is how policy-makers try to solve free rider problems — by changing the private incentive structure.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERSION 3: Punishment -->
+  <div class="version-panel" id="v3">
+    <div class="card">
+      <h2>Version 3 — Neighborhood Emergency Fund (with Punishment)</h2>
+      <p style="color:var(--muted);font-size:.9rem;">5 neighbors, 10 tokens each. Same pool mechanic as Version 1 (×1.5, split equally). But after seeing contributions, you can spend <strong>1 token</strong> to reduce another player's payout by <strong>3 tokens</strong>.</p>
+
+      <div class="token-slider-wrap">
+        <label>Your contribution (tokens): <span id="v3-slider-val" class="slider-value">5</span></label>
+        <input type="range" min="0" max="10" value="5" id="v3-slider" oninput="updateV3Slider()" />
+        <div class="slider-readout"><span>0 (free ride)</span><span>10 (all in)</span></div>
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:8px;" onclick="submitV3Round()">Submit Contribution</button>
+
+      <div id="v3-results" style="display:none;margin-top:16px;">
+        <h3>Contributions Revealed</h3>
+        <div id="v3-contrib-rows"></div>
+        <div class="payoff-box" id="v3-payoff" style="margin-top:12px;"></div>
+        <p style="color:var(--muted);font-size:.88rem;margin-top:8px;"><strong>You have <span id="v3-punish-budget">1</span> punishment token(s).</strong> Spend 1 token → target loses 3 tokens from their payout. Use wisely.</p>
+        <div id="v3-punish-rows" style="margin-top:8px;"></div>
+        <button class="btn btn-success" style="margin-top:12px;" onclick="endV3Round()">Done Punishing — Finalize Round</button>
+      </div>
+
+      <div id="v3-final" style="display:none;margin-top:16px;" class="alert alert-info">
+        <strong>Research finding:</strong> When punishment is available, average contributions jump from ~3–4 tokens (without punishment) to ~7–8 tokens. People are willing to pay to punish free riders, even at a personal cost — and free riders know it, so they cooperate more.
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Reveal trigger -->
+  <div class="card" id="reveal-trigger" style="display:none;">
+    <button class="btn btn-primary btn-lg" style="width:100%;" onclick="showReveal()">Reveal the Psychology Concept</button>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Public Goods &amp; Free Rider Problem</h3>
+    <p><strong>Version 1</strong> shows how individually rational choices (contribute nothing) lead to collectively irrational outcomes (everyone is worse off). <strong>Version 2</strong> shows that when private incentives are aligned with collective good (employer matching), contribution IS the dominant strategy. <strong>Version 3</strong> shows that punishment mechanisms can sustain cooperation — which is why societies have laws and enforcement. Markets fail at public goods because benefits can't be excluded from non-payers.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a class="btn btn-outline" href="23-communist-monopoly.html">← Prev</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 24 of 31</span>
+    <a class="btn btn-primary" href="25-prisoners-dilemma.html">Next →</a>
+  </div>
+</div>
+
+<script>
+// ─── VERSION TAB SWITCHING ───
+const completedVersions = { 0: false, 1: false, 2: false };
+
+function switchVersion(n) {
+  document.querySelectorAll('.version-tab').forEach((t, i) => t.classList.toggle('active', i === n));
+  document.querySelectorAll('.version-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+}
+
+function checkAllDone() {
+  if (completedVersions[0] && completedVersions[1] && completedVersions[2]) {
+    document.getElementById('reveal-trigger').style.display = 'block';
+    document.getElementById('reveal-trigger').scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+// ─── VERSION 1: Climate Action ───
+const v1State = {
+  round: 1,
+  aiContribs: [7, 6, 6, 7], // starting AI contributions (decline each round)
+  history: [],
+};
+
+function updateV1Slider() {
+  const val = parseInt(document.getElementById('v1-slider').value);
+  document.getElementById('v1-slider-val').textContent = val;
+  const aiAvg = v1State.aiContribs.reduce((a,b)=>a+b,0)/4;
+  const pool = (val + aiAvg * 4) * 1.5;
+  const share = pool / 5;
+  const total = (10 - val) + share;
+  document.getElementById('v1-prev-line1').textContent = `Your contribution: ${val} credits`;
+  document.getElementById('v1-prev-line2').textContent = `You keep: ${10 - val} credits`;
+  document.getElementById('v1-prev-line3').textContent = `Pool: (${val}+${aiAvg.toFixed(1)}×4)×1.5 = ${pool.toFixed(1)} ÷ 5 = ${share.toFixed(1)} each`;
+  document.getElementById('v1-prev-result').textContent = `Your estimated total: ${(10-val)} + ${share.toFixed(1)} = ${total.toFixed(1)}`;
+}
+
+function submitV1Round() {
+  const myContrib = parseInt(document.getElementById('v1-slider').value);
+  const round = v1State.round;
+
+  // AI contributions decline each round (they learn to free ride)
+  const aiContribs = v1State.aiContribs.map((c, i) => {
+    const decline = Math.floor(Math.random() * 2);
+    return Math.max(0, c - decline - (round > 3 ? 1 : 0));
+  });
+  v1State.aiContribs = aiContribs;
+
+  const allContribs = [myContrib, ...aiContribs];
+  const pool = allContribs.reduce((a, b) => a + b, 0) * 1.5;
+  const share = pool / 5;
+  const myTotal = (10 - myContrib) + share;
+
+  v1State.history.push({ round, avg: allContribs.reduce((a,b)=>a+b,0)/5 });
+
+  // Show results
+  const names = ['🌍 You', '🌏 China', '🌎 EU', '🌐 India', '🗺️ Brazil'];
+  document.getElementById('v1-player-contribs').innerHTML = allContribs.map((c, i) => `
+    <div class="player-contrib-row">
+      <div class="pc-name">${names[i]}</div>
+      <div class="pc-bar-wrap"><div class="pc-bar" style="width:${c*10}%;background:${i===0?'var(--primary)':'var(--muted)'}"></div></div>
+      <div class="pc-amt">${c}/10</div>
+    </div>
+  `).join('');
+
+  document.getElementById('v1-round-payoff').innerHTML = `
+    <div class="calc-line">Total contributed: ${allContribs.reduce((a,b)=>a+b,0)} × 1.5 = ${pool.toFixed(1)}</div>
+    <div class="calc-line">Pool share per country: ${pool.toFixed(1)} ÷ 5 = ${share.toFixed(2)}</div>
+    <div class="calc-line">You kept: ${10 - myContrib} + pool share: ${share.toFixed(2)}</div>
+    <div class="calc-result">Your total this round: ${myTotal.toFixed(2)} credits</div>
+  `;
+  document.getElementById('v1-round-results').style.display = 'block';
+
+  // Update history chart
+  document.getElementById('v1-history').style.display = 'block';
+  renderV1Chart();
+
+  if (round >= 5) {
+    document.getElementById('v1-round-btn').textContent = '✓ Done';
+    document.querySelector('#v1 .btn-primary').disabled = true;
+    document.querySelector('#v1 .btn-primary').textContent = 'All 5 Rounds Complete';
+    document.getElementById('v1-trend-note').textContent =
+      'Notice how contributions declined over rounds as countries realized free riding pays better individually — this is the Tragedy of the Commons.';
+    completedVersions[0] = true;
+    checkAllDone();
+  } else {
+    v1State.round++;
+    document.getElementById('v1-round').textContent = v1State.round;
+    document.getElementById('v1-round-btn').textContent = v1State.round;
+    // Nudge AI lower
+    updateV1Slider();
+  }
+}
+
+function renderV1Chart() {
+  const chart = document.getElementById('v1-chart');
+  const maxAvg = 10;
+  chart.innerHTML = v1State.history.map(h => `
+    <div class="round-bar-wrap">
+      <div class="round-bar" style="height:${(h.avg/maxAvg)*100}%;background:${h.avg < 4 ? 'var(--accent)' : h.avg < 7 ? 'var(--warning)' : 'var(--success)'}"></div>
+      <div class="round-bar-lbl">R${h.round}<br>${h.avg.toFixed(1)}</div>
+    </div>
+  `).join('');
+}
+
+// ─── VERSION 2: 401k ───
+function updateV2Slider() {
+  const contrib = parseInt(document.getElementById('v2-slider').value);
+  document.getElementById('v2-slider-val').textContent = '$' + contrib;
+  const match = Math.min(contrib * 0.5, 250); // 50% up to $500 contrib = $250 max match
+  const totalIn401k = contrib + match;
+  const takehome = 1000 - contrib;
+  const returnPct = contrib > 0 ? ((match / contrib) * 100).toFixed(0) : 0;
+
+  document.getElementById('v2-line1').textContent = `Your contribution: $${contrib}`;
+  document.getElementById('v2-line2').textContent = `Employer match (50%, max $250): $${match}`;
+  document.getElementById('v2-line3').textContent = `Total in 401k: $${totalIn401k}`;
+  document.getElementById('v2-line4').textContent = `Take-home pay: $${takehome}`;
+  document.getElementById('v2-line5').textContent = contrib <= 500
+    ? `Instant return on your $${contrib}: +${returnPct}% ($${match} free money)`
+    : `Beyond the match limit: no additional employer contribution`;
+  document.getElementById('v2-result').textContent =
+    `Net worth change: $${totalIn401k} (401k) + $${takehome} (take-home) = $${totalIn401k + takehome} out of $1,000 earned`;
+
+  const tip = document.getElementById('v2-tip');
+  if (contrib === 0) {
+    tip.className = 'alert alert-danger';
+    tip.textContent = 'Contributing $0 means you leave free employer money on the table!';
+  } else if (contrib <= 500) {
+    tip.className = 'alert alert-success';
+    tip.textContent = `Every dollar you contribute gets a guaranteed 50% return from your employer. Dominant strategy: contribute up to $500.`;
+  } else {
+    tip.className = 'alert alert-warning';
+    tip.textContent = `Above $500, you still get the full $250 match, but no additional matching. Still smart to save, but the guaranteed return only applies up to $500.`;
+  }
+  completedVersions[1] = true;
+  checkAllDone();
+}
+
+function revealV2Q(n) {
+  document.getElementById('v2-a' + n).style.display = 'block';
+}
+
+// ─── VERSION 3: Punishment ───
+let v3PlayerContribs = [];
+let v3PunishBudget = 1;
+let v3Payouts = [];
+
+function updateV3Slider() {
+  document.getElementById('v3-slider-val').textContent = document.getElementById('v3-slider').value;
+}
+
+function submitV3Round() {
+  const myContrib = parseInt(document.getElementById('v3-slider').value);
+  const names = ['You', 'Neighbor A', 'Neighbor B', 'Neighbor C', 'Neighbor D'];
+  // AI contributions: some free riders
+  const aiContribs = [
+    Math.floor(Math.random() * 4),      // free rider
+    Math.floor(Math.random() * 5) + 3,  // moderate
+    Math.floor(Math.random() * 4) + 5,  // cooperative
+    Math.floor(Math.random() * 3),      // free rider
+  ];
+  v3PlayerContribs = [myContrib, ...aiContribs];
+  const pool = v3PlayerContribs.reduce((a, b) => a + b, 0) * 1.5;
+  const share = pool / 5;
+  v3Payouts = v3PlayerContribs.map((c, i) => (10 - c) + share);
+  v3PunishBudget = 1;
+
+  document.getElementById('v3-payoff').innerHTML = `
+    <div class="calc-line">Total contributed: ${v3PlayerContribs.reduce((a,b)=>a+b,0)} × 1.5 = ${pool.toFixed(1)}</div>
+    <div class="calc-line">Pool share: ${pool.toFixed(1)} ÷ 5 = ${share.toFixed(2)} each</div>
+    <div class="calc-result">Your payout: ${(10-myContrib)} kept + ${share.toFixed(2)} pool = ${v3Payouts[0].toFixed(2)} tokens</div>
+  `;
+
+  renderV3PunishRows(names, share);
+  document.getElementById('v3-punish-budget').textContent = v3PunishBudget;
+  document.getElementById('v3-results').style.display = 'block';
+}
+
+function renderV3PunishRows(names, share) {
+  const names2 = names || ['You', 'Neighbor A', 'Neighbor B', 'Neighbor C', 'Neighbor D'];
+  document.getElementById('v3-contrib-rows').innerHTML = v3PlayerContribs.map((c, i) => `
+    <div class="player-contrib-row">
+      <div class="pc-name">${names2[i]}</div>
+      <div class="pc-bar-wrap"><div class="pc-bar" style="width:${c*10}%;background:${c < 3 ? 'var(--accent)' : c < 6 ? 'var(--warning)' : 'var(--success)'}"></div></div>
+      <div class="pc-amt">${c}/10</div>
+    </div>
+  `).join('');
+
+  document.getElementById('v3-punish-rows').innerHTML = v3PlayerContribs.slice(1).map((c, i) => {
+    const playerIdx = i + 1;
+    const names3 = ['You', 'Neighbor A', 'Neighbor B', 'Neighbor C', 'Neighbor D'];
+    return `<div class="punishment-row">
+      <div class="pr-name">${names3[playerIdx]}</div>
+      <div class="pr-contrib">Contributed: ${c}/10${c < 3 ? ' ⚠️ Free rider!' : ''}</div>
+      <div class="pr-payout">Payout: ${v3Payouts[playerIdx].toFixed(1)}</div>
+      <button class="btn-punish" id="punish-btn-${playerIdx}" onclick="punishPlayer(${playerIdx})">
+        Punish (cost: 1 token)
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function punishPlayer(idx) {
+  if (v3PunishBudget <= 0) return;
+  v3Payouts[0] -= 1;
+  v3Payouts[idx] -= 3;
+  v3PunishBudget--;
+  document.getElementById('v3-punish-budget').textContent = v3PunishBudget;
+
+  // Update payouts shown
+  const allPayoutEls = document.querySelectorAll('.punishment-row .pr-payout');
+  allPayoutEls[idx - 1].textContent = `Payout: ${Math.max(0, v3Payouts[idx]).toFixed(1)} (penalized)`;
+
+  const btn = document.getElementById('punish-btn-' + idx);
+  if (btn) { btn.disabled = true; btn.textContent = 'Punished'; }
+  if (v3PunishBudget <= 0) {
+    document.querySelectorAll('.btn-punish').forEach(b => b.disabled = true);
+  }
+}
+
+function endV3Round() {
+  document.getElementById('v3-final').style.display = 'block';
+  document.getElementById('v3-results').querySelector('button.btn-success').disabled = true;
+  completedVersions[2] = true;
+  checkAllDone();
+}
+
+function showReveal() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Init
+updateV1Slider();
+updateV2Slider();
+</script>
+</body>
+</html>

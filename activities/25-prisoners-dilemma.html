@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prisoner's Dilemma — Personal Finance Scenarios</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .scenario-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .scenario-tab {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .88rem;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .scenario-tab.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .scenario-tab.done { border-color: var(--success); color: var(--success); }
+    .scenario-tab.done.active { background: var(--success); color: #fff; }
+    .scenario-panel { display: none; }
+    .scenario-panel.active { display: block; }
+
+    /* Payoff Matrix */
+    .matrix-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 340px;
+    }
+    .matrix-table th {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: .88rem;
+    }
+    .matrix-table th.row-header {
+      background: #1a2748;
+      text-align: left;
+    }
+    .matrix-table td {
+      padding: 14px 16px;
+      text-align: center;
+      font-size: .95rem;
+      border: 2px solid var(--border);
+    }
+    .matrix-table td.row-label {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: .85rem;
+      text-align: left;
+      padding: 12px 16px;
+    }
+    .cell-positive { background: #eafaf1; color: #155724; font-weight: 700; }
+    .cell-negative { background: #fff0f0; color: #721c24; font-weight: 700; }
+    .cell-neutral   { background: #f8f9ff; color: var(--text); font-weight: 700; }
+
+    /* EV Calculator */
+    .ev-calculator {
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin: 16px 0;
+    }
+    .ev-calculator h3 { margin-bottom: 12px; }
+    .prob-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .prob-row label { font-weight: 600; font-size: .9rem; min-width: 200px; }
+    .prob-input {
+      width: 90px !important;
+      padding: 8px 10px !important;
+      font-size: 1rem !important;
+      font-weight: 700 !important;
+      text-align: center;
+    }
+    .prob-row .prob-complement { font-size: .85rem; color: var(--muted); }
+
+    .ev-result-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .ev-box {
+      flex: 1;
+      min-width: 140px;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      border: 2px solid var(--border);
+    }
+    .ev-box .ev-label { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+    .ev-box .ev-val { font-size: 1.6rem; font-weight: 800; }
+    .ev-box.winner { border-color: var(--success); background: #eafaf1; }
+    .ev-box.winner .ev-val { color: var(--success); }
+    .ev-box.loser { border-color: var(--border); background: var(--light-bg); }
+    .ev-box.loser .ev-val { color: var(--muted); }
+
+    .strategy-verdict {
+      background: #fff9e6;
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #856404;
+      display: none;
+    }
+
+    .calc-steps {
+      background: #1a1a2e;
+      color: #a8b2d8;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: monospace;
+      font-size: .85rem;
+      margin-top: 12px;
+      display: none;
+    }
+    .calc-steps .step { margin-bottom: 4px; }
+    .calc-steps .step-highlight { color: #7ee787; font-weight: 700; }
+
+    .scenario-done-badge {
+      display: inline-block;
+      background: var(--success);
+      color: #fff;
+      font-size: .75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-left: 8px;
+    }
+
+    .prob-hint { font-size: .8rem; color: var(--muted); font-style: italic; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 25 of 31</div>
+  <h1>Prisoner's Dilemma — Personal Finance Scenarios</h1>
+  <div class="category">Economics &amp; Game Theory</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="instructions">
+      <p>Three real-world financial decisions modeled as Prisoner's Dilemmas. For each scenario, you must choose <strong>without knowing what the other player (market, employer, economy) will do</strong>.</p>
+      <p>Use the <strong>Expected Value (EV) formula</strong>: <code>EV = Σ (probability × outcome)</code>. Calculate both options, find the dominant strategy, then check your answer.</p>
+    </div>
+    <div class="scenario-tabs">
+      <div class="scenario-tab active" onclick="switchScenario(0)" id="tab-0">Scenario 1: House</div>
+      <div class="scenario-tab" onclick="switchScenario(1)" id="tab-1">Scenario 2: Inflation</div>
+      <div class="scenario-tab" onclick="switchScenario(2)" id="tab-2">Scenario 3: Salary</div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 1: House -->
+  <div class="scenario-panel active" id="s0">
+    <div class="card">
+      <h2>Scenario 1 — Buying a House vs. Fed Rate Change</h2>
+      <p style="color:var(--muted);font-size:.9rem;">You must decide whether to <strong>BUY a house now</strong> or <strong>WAIT</strong>. Simultaneously, the Federal Reserve will either <strong>HOLD rates</strong> or <strong>RAISE rates</strong>. Neither player knows the other's move.</p>
+
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th class="row-header">Your choice ↓ / Fed →</th>
+              <th>Fed HOLDS Rates</th>
+              <th>Fed RAISES Rates</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="row-label">You BUY</td>
+              <td class="cell-positive">+$50,000</td>
+              <td class="cell-negative">−$30,000</td>
+            </tr>
+            <tr>
+              <td class="row-label">You WAIT</td>
+              <td class="cell-negative">−$10,000</td>
+              <td class="cell-positive">+$20,000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ev-calculator">
+        <h3>EV Calculator</h3>
+        <div class="prob-row">
+          <label>Probability Fed RAISES rates:</label>
+          <input type="number" class="prob-input" id="s0-prob" min="0" max="100" value="60" oninput="calcEV(0)" />
+          <span>%</span>
+          <span class="prob-complement" id="s0-comp">P(HOLD) = 40%</span>
+        </div>
+        <p class="prob-hint">Market expectation: 60% chance of rate hike. Adjust to see how the strategy changes.</p>
+        <button class="btn btn-primary" onclick="calcEV(0)">Calculate EV</button>
+
+        <div class="ev-result-row" id="s0-ev-row" style="margin-top:14px;">
+          <div class="ev-box" id="s0-ev-buy">
+            <div class="ev-label">EV (BUY)</div>
+            <div class="ev-val" id="s0-buy-val">—</div>
+          </div>
+          <div class="ev-box" id="s0-ev-wait">
+            <div class="ev-label">EV (WAIT)</div>
+            <div class="ev-val" id="s0-wait-val">—</div>
+          </div>
+        </div>
+
+        <div class="calc-steps" id="s0-steps">
+          <div class="step" id="s0-step1"></div>
+          <div class="step" id="s0-step2"></div>
+          <div class="step step-highlight" id="s0-step3"></div>
+        </div>
+
+        <div class="strategy-verdict" id="s0-verdict"></div>
+      </div>
+
+      <button class="btn btn-success" onclick="revealAnswer(0)">Reveal Correct Answer &amp; EV Steps</button>
+      <div id="s0-answer" class="alert alert-info" style="display:none;margin-top:10px;">
+        <strong>At 60% chance of rate hike:</strong><br>
+        EV(BUY) = 0.40 × $50,000 + 0.60 × (−$30,000) = $20,000 − $18,000 = <strong>+$2,000</strong><br>
+        EV(WAIT) = 0.40 × (−$10,000) + 0.60 × $20,000 = −$4,000 + $12,000 = <strong>+$8,000</strong><br>
+        <strong>Dominant strategy: WAIT</strong> — better EV at this probability. Try adjusting the probability below 29% to see when BUY becomes dominant.
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 2: Inflation -->
+  <div class="scenario-panel" id="s1">
+    <div class="card">
+      <h2>Scenario 2 — Saving vs. Spending During Inflation</h2>
+      <p style="color:var(--muted);font-size:.9rem;">You decide: <strong>SAVE money</strong> or <strong>SPEND now</strong>. The economy either stays <strong>NORMAL</strong> or goes into <strong>RECESSION</strong>.</p>
+      <p style="color:var(--muted);font-size:.9rem;">Payoffs are in <em>financial health score points</em> (−10 to +10 scale).</p>
+
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th class="row-header">Your choice ↓ / Economy →</th>
+              <th>Economy NORMAL</th>
+              <th>Economy RECEDES</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="row-label">You SAVE</td>
+              <td class="cell-neutral">+2</td>
+              <td class="cell-positive">+8</td>
+            </tr>
+            <tr>
+              <td class="row-label">You SPEND</td>
+              <td class="cell-positive">+6</td>
+              <td class="cell-negative">−4</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ev-calculator">
+        <h3>EV Calculator</h3>
+        <div class="prob-row">
+          <label>Probability of RECESSION:</label>
+          <input type="number" class="prob-input" id="s1-prob" min="0" max="100" value="35" oninput="calcEV(1)" />
+          <span>%</span>
+          <span class="prob-complement" id="s1-comp">P(NORMAL) = 65%</span>
+        </div>
+        <p class="prob-hint">Economist consensus: ~35% recession probability. Notice: is SAVE ever the worse choice?</p>
+        <button class="btn btn-primary" onclick="calcEV(1)">Calculate EV</button>
+
+        <div class="ev-result-row" style="margin-top:14px;">
+          <div class="ev-box" id="s1-ev-save">
+            <div class="ev-label">EV (SAVE)</div>
+            <div class="ev-val" id="s1-save-val">—</div>
+          </div>
+          <div class="ev-box" id="s1-ev-spend">
+            <div class="ev-label">EV (SPEND)</div>
+            <div class="ev-val" id="s1-spend-val">—</div>
+          </div>
+        </div>
+
+        <div class="calc-steps" id="s1-steps">
+          <div class="step" id="s1-step1"></div>
+          <div class="step" id="s1-step2"></div>
+          <div class="step step-highlight" id="s1-step3"></div>
+        </div>
+
+        <div class="strategy-verdict" id="s1-verdict"></div>
+      </div>
+
+      <button class="btn btn-success" onclick="revealAnswer(1)">Reveal Correct Answer &amp; EV Steps</button>
+      <div id="s1-answer" class="alert alert-info" style="display:none;margin-top:10px;">
+        <strong>At 35% recession probability:</strong><br>
+        EV(SAVE) = 0.65 × 2 + 0.35 × 8 = 1.30 + 2.80 = <strong>+4.10</strong><br>
+        EV(SPEND) = 0.65 × 6 + 0.35 × (−4) = 3.90 − 1.40 = <strong>+2.50</strong><br>
+        <strong>Dominant strategy: SAVE</strong> — and notice SAVE beats SPEND in BOTH economy states (2 &gt; −4 in recession; in normal, only slightly worse). SAVE is a true dominant strategy regardless of probability.
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO 3: Salary -->
+  <div class="scenario-panel" id="s2">
+    <div class="card">
+      <h2>Scenario 3 — Salary Negotiation</h2>
+      <p style="color:var(--muted);font-size:.9rem;">You decide: <strong>ASK for a raise</strong> or <strong>DON'T ASK</strong>. Your employer will either <strong>GIVE a raise</strong> or <strong>DENY</strong>. Payoffs are in thousands of dollars added to annual salary.</p>
+
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th class="row-header">Your choice ↓ / Employer →</th>
+              <th>Employer GIVES Raise</th>
+              <th>Employer DENIES</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="row-label">You ASK</td>
+              <td class="cell-positive">+$15,000</td>
+              <td class="cell-negative">−$5,000 (awkward)</td>
+            </tr>
+            <tr>
+              <td class="row-label">You DON'T ASK</td>
+              <td class="cell-neutral">$0</td>
+              <td class="cell-neutral">$0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ev-calculator">
+        <h3>EV Calculator</h3>
+        <div class="prob-row">
+          <label>Probability employer GIVES raise if asked:</label>
+          <input type="number" class="prob-input" id="s2-prob" min="0" max="100" value="70" oninput="calcEV(2)" />
+          <span>%</span>
+          <span class="prob-complement" id="s2-comp">P(DENIES) = 30%</span>
+        </div>
+        <p class="prob-hint">Research shows ~70% of people who ask for a raise receive one. Try setting to 25% — does the strategy change?</p>
+        <button class="btn btn-primary" onclick="calcEV(2)">Calculate EV</button>
+
+        <div class="ev-result-row" style="margin-top:14px;">
+          <div class="ev-box" id="s2-ev-ask">
+            <div class="ev-label">EV (ASK)</div>
+            <div class="ev-val" id="s2-ask-val">—</div>
+          </div>
+          <div class="ev-box" id="s2-ev-nask">
+            <div class="ev-label">EV (DON'T ASK)</div>
+            <div class="ev-val" id="s2-nask-val">—</div>
+          </div>
+        </div>
+
+        <div class="calc-steps" id="s2-steps">
+          <div class="step" id="s2-step1"></div>
+          <div class="step" id="s2-step2"></div>
+          <div class="step step-highlight" id="s2-step3"></div>
+        </div>
+
+        <div class="strategy-verdict" id="s2-verdict"></div>
+      </div>
+
+      <button class="btn btn-success" onclick="revealAnswer(2)">Reveal Correct Answer &amp; EV Steps</button>
+      <div id="s2-answer" class="alert alert-info" style="display:none;margin-top:10px;">
+        <strong>At 70% chance employer gives raise:</strong><br>
+        EV(ASK) = 0.70 × $15,000 + 0.30 × (−$5,000) = $10,500 − $1,500 = <strong>+$9,000</strong><br>
+        EV(DON'T ASK) = $0 always<br>
+        <strong>Dominant strategy: ASK</strong> — EV is positive as long as P(raise) &gt; 25%. The $0 outcome of not asking is a guaranteed worst-case scenario in EV terms.
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="reveal-trigger" style="display:none;">
+    <button class="btn btn-primary btn-lg" style="width:100%;" onclick="showReveal()">Reveal the Psychology Concept</button>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Expected Value &amp; Prisoner's Dilemma</h3>
+    <p>Expected value = Σ(probability × outcome). A dominant strategy produces better (or equal) outcomes regardless of what the other player does. In real life, most financial decisions are Prisoner's Dilemmas: you must choose without knowing what the other player (market, employer, economy) will do. EV calculation turns uncertainty into a rational decision framework — even when you can't know the outcome for certain.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a class="btn btn-outline" href="24-public-goods.html">← Prev</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 25 of 31</span>
+    <a class="btn btn-primary" href="26-ultimatum-game.html">Next →</a>
+  </div>
+</div>
+
+<script>
+const scenarios = [
+  {
+    probs: { default: 60 },
+    // [p_bad, p_good for option A], [p_bad, p_good for option B]
+    // A = first row (BUY), B = second row (WAIT)
+    // payoffs: [A_good, A_bad, B_good, B_bad]
+    // where "good" = first column (HOLD), "bad" = second column (RAISE)
+    payoffs: { A_good: 50000, A_bad: -30000, B_good: -10000, B_bad: 20000 },
+    labels: { A: 'BUY', B: 'WAIT', good: 'HOLD rates', bad: 'RAISE rates' },
+    unit: '$',
+    scale: 1,
+  },
+  {
+    probs: { default: 35 },
+    payoffs: { A_good: 2, A_bad: 8, B_good: 6, B_bad: -4 },
+    labels: { A: 'SAVE', B: 'SPEND', good: 'NORMAL', bad: 'RECEDES' },
+    unit: '',
+    scale: 1,
+  },
+  {
+    probs: { default: 70 },
+    payoffs: { A_good: 15000, A_bad: -5000, B_good: 0, B_bad: 0 },
+    labels: { A: 'ASK', B: "DON'T ASK", good: 'GIVES raise', bad: 'DENIES' },
+    unit: '$',
+    scale: 1,
+  },
+];
+
+const completedScenarios = [false, false, false];
+
+function switchScenario(n) {
+  document.querySelectorAll('.scenario-tab').forEach((t, i) => {
+    t.classList.toggle('active', i === n);
+  });
+  document.querySelectorAll('.scenario-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+}
+
+function formatVal(val, unit) {
+  if (unit === '$') {
+    return (val >= 0 ? '+$' : '-$') + Math.abs(val).toLocaleString();
+  }
+  return (val >= 0 ? '+' : '') + val;
+}
+
+function calcEV(sIdx) {
+  const s = scenarios[sIdx];
+  const prefix = 's' + sIdx;
+  const probBadEl = document.getElementById(prefix + '-prob');
+  const pBad = Math.max(0, Math.min(100, parseFloat(probBadEl.value) || 0)) / 100;
+  const pGood = 1 - pBad;
+
+  document.getElementById(prefix + '-comp').textContent =
+    `P(${s.labels.good}) = ${(pGood * 100).toFixed(0)}%`;
+
+  const evA = pGood * s.payoffs.A_good + pBad * s.payoffs.A_bad;
+  const evB = pGood * s.payoffs.B_good + pBad * s.payoffs.B_bad;
+
+  const aWins = evA >= evB;
+  const unit = s.unit;
+
+  // Update EV boxes
+  const boxA = document.getElementById(prefix + '-ev-' + (sIdx === 0 ? 'buy' : sIdx === 1 ? 'save' : 'ask'));
+  const boxB = document.getElementById(prefix + '-ev-' + (sIdx === 0 ? 'wait' : sIdx === 1 ? 'spend' : 'nask'));
+  const valA = document.getElementById(prefix + '-' + (sIdx === 0 ? 'buy' : sIdx === 1 ? 'save' : 'ask') + '-val');
+  const valB = document.getElementById(prefix + '-' + (sIdx === 0 ? 'wait' : sIdx === 1 ? 'spend' : 'nask') + '-val');
+
+  if (boxA) {
+    boxA.className = 'ev-box ' + (aWins ? 'winner' : 'loser');
+    valA.textContent = formatVal(Math.round(evA), unit);
+  }
+  if (boxB) {
+    boxB.className = 'ev-box ' + (!aWins ? 'winner' : 'loser');
+    valB.textContent = formatVal(Math.round(evB), unit);
+  }
+
+  // Calc steps
+  const steps = document.getElementById(prefix + '-steps');
+  steps.style.display = 'block';
+  document.getElementById(prefix + '-step1').textContent =
+    `EV(${s.labels.A}) = ${(pGood*100).toFixed(0)}% × ${s.unit}${s.payoffs.A_good.toLocaleString()} + ${(pBad*100).toFixed(0)}% × (${s.unit}${s.payoffs.A_bad.toLocaleString()}) = ${formatVal(Math.round(evA), unit)}`;
+  document.getElementById(prefix + '-step2').textContent =
+    `EV(${s.labels.B}) = ${(pGood*100).toFixed(0)}% × ${s.unit}${s.payoffs.B_good.toLocaleString()} + ${(pBad*100).toFixed(0)}% × (${s.unit}${s.payoffs.B_bad.toLocaleString()}) = ${formatVal(Math.round(evB), unit)}`;
+  document.getElementById(prefix + '-step3').textContent =
+    `→ Dominant strategy: ${aWins ? s.labels.A : s.labels.B} (higher EV)`;
+
+  const verdict = document.getElementById(prefix + '-verdict');
+  verdict.style.display = 'block';
+  verdict.textContent = `At this probability, the dominant strategy is: ${aWins ? s.labels.A : s.labels.B}`;
+
+  completedScenarios[sIdx] = true;
+  checkAllDone();
+}
+
+function revealAnswer(sIdx) {
+  document.getElementById('s' + sIdx + '-answer').style.display = 'block';
+  calcEV(sIdx);
+  completedScenarios[sIdx] = true;
+  checkAllDone();
+}
+
+function checkAllDone() {
+  if (completedScenarios[0] && completedScenarios[1] && completedScenarios[2]) {
+    document.getElementById('reveal-trigger').style.display = 'block';
+  }
+}
+
+function showReveal() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Init sliders
+calcEV(0); calcEV(1); calcEV(2);
+</script>
+</body>
+</html>

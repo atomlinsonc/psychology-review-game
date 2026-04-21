@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>False Memory Mock Trial — Eyewitness Testimony</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    /* Police report styling */
+    .police-report {
+      background: #f8f9fa;
+      border: 2px solid #495057;
+      border-radius: 0;
+      padding: 28px 32px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: .92rem;
+      line-height: 1.9;
+      color: #212529;
+      position: relative;
+    }
+    .police-report::before {
+      content: 'EYEWITNESS ACCOUNT — INCIDENT REPORT';
+      display: block;
+      font-weight: 900;
+      font-size: .85rem;
+      letter-spacing: .12em;
+      text-align: center;
+      border-bottom: 2px solid #495057;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      color: #212529;
+    }
+    .police-report p {
+      font-family: 'Courier New', Courier, monospace;
+      color: #212529;
+      margin-bottom: 10px;
+      font-size: .92rem;
+    }
+    .weapon-focus-note {
+      background: #fff3cd;
+      border: 1px dashed #f39c12;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: .82rem;
+      color: #856404;
+      margin: 10px 0;
+      font-family: var(--font);
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .timer-row span { font-size: .88rem; color: var(--muted); }
+
+    /* Questions */
+    .testimony-question {
+      margin-bottom: 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .testimony-question:last-child { border-bottom: none; }
+    .testimony-question label {
+      display: block;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+    .q-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      font-size: .78rem;
+      font-weight: 800;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .leading-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: .7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      letter-spacing: .04em;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+
+    .radio-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .radio-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: .9rem;
+      padding: 8px 14px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      transition: all .18s;
+    }
+    .radio-group label:hover { border-color: var(--primary); background: #f0f3ff; }
+    .radio-group input[type="radio"] { accent-color: var(--primary); }
+
+    .slider-row { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--primary); }
+    .slider-val { min-width: 44px; text-align: center; font-weight: 800; font-size: 1.3rem; color: var(--primary); }
+
+    /* Results */
+    .finding-card {
+      background: var(--light-bg);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      border-left: 4px solid var(--primary);
+    }
+    .finding-card.accent-left { border-left-color: var(--accent); }
+    .finding-card.warning-left { border-left-color: var(--warning); }
+    .finding-card h3 { font-size: .95rem; color: var(--primary); margin-bottom: 6px; }
+    .finding-card.accent-left h3 { color: var(--accent); }
+    .finding-card.warning-left h3 { color: #856404; }
+    .finding-card p { font-size: .9rem; color: var(--muted); margin: 0; line-height: 1.6; }
+
+    .confidence-gap {
+      display: flex;
+      gap: 16px;
+      align-items: stretch;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .gap-bar-wrap {
+      flex: 1;
+      min-width: 120px;
+    }
+    .gap-bar-label { font-size: .82rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+    .gap-bar { height: 16px; border-radius: 99px; margin-bottom: 4px; }
+    .gap-bar-val { font-size: .82rem; color: var(--muted); }
+
+    .leading-q-highlight {
+      background: #fff0f0;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 8px;
+      font-size: .9rem;
+      color: #721c24;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 11 of 31</div>
+  <h1>False Memory Mock Trial — Eyewitness Testimony</h1>
+  <div class="category">False Memory Experiments</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE 0: Crime Scene -->
+  <div class="phase active" id="phase-scene">
+    <div class="instructions">
+      <p><strong>Instructions:</strong> You are an eyewitness to a crime. Read the scene carefully — you will provide testimony immediately after.</p>
+      <p>Read every detail. The questions will appear automatically when the timer ends.</p>
+    </div>
+
+    <div class="card">
+      <div class="timer-row">
+        <span>Time to read the scene:</span>
+        <span class="timer" id="scene-timer">40</span>
+      </div>
+      <div class="progress-bar-wrap" style="margin-bottom:20px;">
+        <div class="progress-bar" id="scene-bar" style="width:100%;background:var(--accent);transition:width 1s linear;"></div>
+      </div>
+
+      <div class="police-report">
+        <p>SCENE: It is Tuesday evening, approximately 8:30 PM. You are browsing the snack aisle of a convenience store.</p>
+        <p>A person wearing a black hoodie enters through the front door. Your attention is immediately and forcefully drawn to the large silver object in their hand — you cannot look away from it.</p>
+        <p>The person moves toward the counter. You watch the object the entire time. There is a brief, tense exchange with the cashier — you sense the urgency but your eyes are locked on the object.</p>
+        <p>The cashier opens the register. The person takes something from the counter area and moves quickly toward the exit.</p>
+        <p>As they pass you, you get a brief, partial view of their face — maybe one second. They are medium height, medium build. Then they are gone.</p>
+        <p>The cashier calls out. You are shaken. You try to remember what just happened.</p>
+      </div>
+
+      <div class="weapon-focus-note" style="margin-top:16px;">
+        Notice how your attention was drawn to the object throughout the scene — this is intentional. In real crimes, the same thing happens to witnesses.
+      </div>
+
+      <div style="text-align:center;margin-top:20px;">
+        <button class="btn btn-primary" id="testimony-btn" style="display:none;" onclick="showTestimony()">Provide My Testimony →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 1: Testimony Questions -->
+  <div class="phase" id="phase-testimony">
+    <div class="instructions">
+      <p><strong>Provide your eyewitness testimony.</strong> Answer as accurately as you can based on what you read. Be honest — do not look back.</p>
+    </div>
+    <div class="card">
+      <h2>Eyewitness Testimony Form</h2>
+
+      <!-- Q1 -->
+      <div class="testimony-question">
+        <label><span class="q-badge">1</span>What did the suspect look like? Describe as much as you can.</label>
+        <textarea id="q1-text" rows="3" placeholder="Describe appearance, clothing, face, hair, anything you remember..."></textarea>
+      </div>
+
+      <!-- Q2 -->
+      <div class="testimony-question">
+        <label><span class="q-badge">2</span>How tall was the suspect?</label>
+        <div class="radio-group" id="q2-options">
+          <label><input type="radio" name="q2" value="short" /> <span>Under 5'5"</span></label>
+          <label><input type="radio" name="q2" value="medium" /> <span>5'5" – 5'10"</span></label>
+          <label><input type="radio" name="q2" value="tall" /> <span>Over 5'10"</span></label>
+          <label><input type="radio" name="q2" value="unsure" /> <span>I'm not sure</span></label>
+        </div>
+      </div>
+
+      <!-- Q3 — Leading question -->
+      <div class="testimony-question">
+        <label>
+          <span class="q-badge">3</span>The suspect was clearly angry and threatening, weren't they?
+          <span class="leading-badge" id="leading-reveal" style="display:none;">LEADING QUESTION</span>
+        </label>
+        <div class="radio-group" id="q3-options">
+          <label><input type="radio" name="q3" value="strongly-agree" /> <span>Strongly Agree</span></label>
+          <label><input type="radio" name="q3" value="agree" /> <span>Agree</span></label>
+          <label><input type="radio" name="q3" value="neutral" /> <span>Neutral</span></label>
+          <label><input type="radio" name="q3" value="disagree" /> <span>Disagree</span></label>
+        </div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="testimony-question">
+        <label><span class="q-badge">4</span>What was the suspect holding?</label>
+        <input type="text" id="q4-text" placeholder="Describe the object..." />
+      </div>
+
+      <!-- Q5 -->
+      <div class="testimony-question">
+        <label><span class="q-badge">5</span>How clearly did you see the suspect's face?</label>
+        <div class="slider-row">
+          <span style="font-size:.85rem;color:var(--muted);">Not at all</span>
+          <input type="range" id="q5-slider" min="1" max="10" value="5"
+            oninput="document.getElementById('q5-val').textContent=this.value" />
+          <span style="font-size:.85rem;color:var(--muted);">Very clearly</span>
+          <div class="slider-val" id="q5-val">5</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:2px;"><span>1 – Barely saw it</span><span>10 – Perfect recall</span></div>
+      </div>
+
+      <!-- Q6 -->
+      <div class="testimony-question">
+        <label><span class="q-badge">6</span>How confident are you in your overall testimony?</label>
+        <div class="slider-row">
+          <span style="font-size:.85rem;color:var(--muted);">Not confident</span>
+          <input type="range" id="q6-slider" min="1" max="10" value="5"
+            oninput="document.getElementById('q6-val').textContent=this.value" />
+          <span style="font-size:.85rem;color:var(--muted);">Very confident</span>
+          <div class="slider-val" id="q6-val">5</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:2px;"><span>1 – Very unsure</span><span>10 – Completely certain</span></div>
+      </div>
+
+      <!-- Q7 -->
+      <div class="testimony-question">
+        <label><span class="q-badge">7</span>Witnesses typically have excellent memory for faces in stressful situations.</label>
+        <div class="radio-group" id="q7-options">
+          <label><input type="radio" name="q7" value="true" /> <span>True</span></label>
+          <label><input type="radio" name="q7" value="false" /> <span>False</span></label>
+        </div>
+      </div>
+
+      <div id="testimony-error" style="margin-bottom:12px;"></div>
+      <button class="btn btn-accent btn-lg" onclick="submitTestimony()">Submit Testimony</button>
+    </div>
+  </div>
+
+  <!-- PHASE 2: Analysis -->
+  <div class="phase" id="phase-analysis">
+
+    <div class="card">
+      <h2>Your Testimony Summary</h2>
+      <div class="stat-row" id="testimony-stats"></div>
+    </div>
+
+    <div class="finding-card accent-left">
+      <h3>Weapon Focus Effect</h3>
+      <p>Research shows that witnesses to crimes involving weapons spend most of their attention on the weapon — causing significantly worse memory for the perpetrator's face. In the scene you read, the silver object dominated your attention throughout. The suspect's face was only visible for about one second as they passed. This mirrors exactly what happens in real armed crimes.</p>
+    </div>
+
+    <div id="leading-q-analysis"></div>
+
+    <div class="finding-card warning-left">
+      <h3>Confidence vs. Accuracy — The Critical Gap</h3>
+      <p>Studies consistently show <strong>zero correlation</strong> between a witness's expressed confidence and their actual accuracy. High confidence feels like proof — to the witness and to juries — but it isn't.</p>
+      <div class="confidence-gap" id="confidence-gap-display"></div>
+    </div>
+
+    <div id="q7-result"></div>
+
+    <div class="card">
+      <h2>Simulated Class Data</h2>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;">Across typical student cohorts who complete this activity:</p>
+      <table>
+        <thead>
+          <tr><th>Measure</th><th>Class Average</th><th>Your Rating</th></tr>
+        </thead>
+        <tbody id="class-data-rows"></tbody>
+      </table>
+      <p style="font-size:.82rem;color:var(--muted);margin-top:10px;font-style:italic;">The confidence-accuracy gap — high confidence paired with low face recall accuracy — is the central problem in eyewitness testimony cases.</p>
+    </div>
+
+    <div class="concept-reveal show" id="concept-reveal">
+      <h3>Concept Revealed: The Weapon Focus Effect &amp; Misinformation Effect</h3>
+      <p><strong>The Weapon Focus Effect &amp; Misinformation Effect</strong> — In high-stress situations, attention narrows to the most threatening element (the weapon), meaning you encode almost nothing else. Leading questions ("wasn't the suspect threatening?") then implant details you didn't see. Your confidence in your testimony rises — but accuracy doesn't. This is why wrongful convictions occur: juries trust confident witnesses who turn out to be wrong.</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="10-fake-news-memory.html" class="btn btn-outline">← Prev: Fake News Memory</a>
+    <a href="../activities/12-stm-games.html" class="btn btn-primary">Next: STM Games →</a>
+  </div>
+
+</div>
+
+<script>
+  let sceneTimer = null;
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    let secs = 40;
+    const timerEl = document.getElementById('scene-timer');
+    const barEl   = document.getElementById('scene-bar');
+    const btnEl   = document.getElementById('testimony-btn');
+
+    sceneTimer = setInterval(() => {
+      secs--;
+      timerEl.textContent = secs;
+      barEl.style.width = `${(secs / 40) * 100}%`;
+      if (secs <= 20) btnEl.style.display = 'inline-block';
+      if (secs <= 0) {
+        clearInterval(sceneTimer);
+        showTestimony();
+      }
+    }, 1000);
+  });
+
+  function showTestimony() {
+    clearInterval(sceneTimer);
+    showPhase('phase-testimony');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function submitTestimony() {
+    const q1 = document.getElementById('q1-text').value.trim();
+    const q2 = document.querySelector('input[name="q2"]:checked');
+    const q3 = document.querySelector('input[name="q3"]:checked');
+    const q4 = document.getElementById('q4-text').value.trim();
+    const q5 = parseInt(document.getElementById('q5-slider').value);
+    const q6 = parseInt(document.getElementById('q6-slider').value);
+    const q7 = document.querySelector('input[name="q7"]:checked');
+
+    if (!q1 || !q2 || !q3 || !q4 || !q7) {
+      document.getElementById('testimony-error').innerHTML = '<div class="alert alert-danger">Please complete all fields before submitting.</div>';
+      return;
+    }
+
+    document.getElementById('testimony-error').innerHTML = '';
+
+    // Stats
+    const heightLabels = { short: 'Under 5\'5"', medium: '5\'5"–5\'10"', tall: 'Over 5\'10"', unsure: 'Not sure' };
+    document.getElementById('testimony-stats').innerHTML = `
+      <div class="stat-box">
+        <div class="val">${q5}/10</div>
+        <div class="lbl">Face Clarity</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${q6}/10</div>
+        <div class="lbl">Confidence</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${heightLabels[q2.value]}</div>
+        <div class="lbl">Height Estimate</div>
+      </div>`;
+
+    // Leading question analysis
+    const q3AgreeOptions = ['strongly-agree', 'agree'];
+    const agreedWithLeading = q3AgreeOptions.includes(q3.value);
+    document.getElementById('leading-q-analysis').innerHTML = `
+      <div class="finding-card ${agreedWithLeading ? 'accent-left' : ''}">
+        <h3>Leading Question — Question 3 ${agreedWithLeading ? '⚠️' : '✓'}</h3>
+        <p>Question 3 was a <strong>leading question</strong> — it assumed facts not in evidence ("clearly angry and threatening"). The scene described a tense exchange, but never stated the suspect was angry or threatening.</p>
+        ${agreedWithLeading ? `<div class="leading-q-highlight">You agreed with this leading question. In a real legal context, this type of question is inadmissible — it plants assumptions into the witness's account. Your agreement may now influence how you remember the event going forward.</div>` : `<p style="margin-top:8px;color:var(--success);font-weight:600;">You did not agree with the leading framing — good critical thinking.</p>`}
+      </div>
+      <div style="display:none" id="leading-badge-reveal"></div>`;
+
+    // Reveal leading badge in testimony phase label
+    document.getElementById('leading-reveal').style.display = 'inline-block';
+
+    // Confidence gap bars
+    const faceBarWidth = (q5 / 10) * 100;
+    const confBarWidth = (q6 / 10) * 100;
+    const faceColor = q5 <= 4 ? 'var(--accent)' : q5 <= 6 ? 'var(--warning)' : 'var(--success)';
+    const confColor = 'var(--primary)';
+    document.getElementById('confidence-gap-display').innerHTML = `
+      <div class="gap-bar-wrap">
+        <div class="gap-bar-label">Face Recall Clarity</div>
+        <div class="gap-bar" style="background:var(--border);">
+          <div class="gap-bar" style="width:${faceBarWidth}%;background:${faceColor};"></div>
+        </div>
+        <div class="gap-bar-val">Your rating: ${q5}/10</div>
+      </div>
+      <div class="gap-bar-wrap">
+        <div class="gap-bar-label">Testimony Confidence</div>
+        <div class="gap-bar" style="background:var(--border);">
+          <div class="gap-bar" style="width:${confBarWidth}%;background:${confColor};"></div>
+        </div>
+        <div class="gap-bar-val">Your rating: ${q6}/10</div>
+      </div>`;
+
+    // Q7 result
+    const q7Correct = q7.value === 'false';
+    document.getElementById('q7-result').innerHTML = `
+      <div class="alert ${q7Correct ? 'alert-success' : 'alert-warning'}" style="margin-bottom:16px;font-size:.95rem;">
+        ${q7Correct
+          ? '✓ Correct — Witnesses actually have <strong>worse</strong> memory for faces in stressful situations. Stress triggers tunnel vision on threats (like a weapon), not facial detail.'
+          : '⚠️ The correct answer is <strong>False</strong>. High stress impairs — not improves — face memory. This is a common misconception that leads juries to overtrust eyewitness accounts.'}
+      </div>`;
+
+    // Class data table
+    document.getElementById('class-data-rows').innerHTML = `
+      <tr>
+        <td>Face Recall Clarity (1–10)</td>
+        <td><strong>3.2 / 10</strong></td>
+        <td>${q5} / 10</td>
+      </tr>
+      <tr>
+        <td>Overall Confidence (1–10)</td>
+        <td><strong>7.1 / 10</strong></td>
+        <td>${q6} / 10</td>
+      </tr>
+      <tr>
+        <td>Confidence–Accuracy Gap</td>
+        <td><strong>+3.9 points</strong> (confidence exceeds recall)</td>
+        <td>${q6 > q5 ? '+' : ''}${q6 - q5} points</td>
+      </tr>`;
+
+    showPhase('phase-analysis');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

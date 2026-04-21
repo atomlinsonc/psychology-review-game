@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Anchoring Effect Study</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .anchor-display {
+      text-align: center;
+      padding: 28px 20px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+    .anchor-display .anchor-label {
+      font-size: .85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .anchor-number {
+      font-size: 4.5rem;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .anchor-high { background: #fff0e6; border: 2px solid #e8956d; color: #c0440a; }
+    .anchor-low  { background: #e6f0ff; border: 2px solid #6d9be8; color: #0a44c0; }
+
+    .question-box {
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .question-box .q-text {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .true-answer {
+      font-size: .85rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .answer-input-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .answer-input-row input {
+      flex: 1;
+      min-width: 120px;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .progress-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .results-table td { vertical-align: middle; }
+    .anchor-cell-high { color: #c0440a; font-weight: 700; }
+    .anchor-cell-low  { color: #0a44c0; font-weight: 700; }
+    .bias-note {
+      font-size: .82rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .bias-toward  { background: #fff3cd; color: #856404; }
+    .bias-against { background: #d4edda; color: #155724; }
+    .bias-neutral { background: var(--light-bg); color: var(--muted); }
+
+    .analysis-card {
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin: 16px 0;
+    }
+    .analysis-card.biased { background: #fff9e6; border: 2px solid var(--warning); }
+    .analysis-card.unbiased { background: #d4edda; border: 2px solid #c3e6cb; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 5 of 31</div>
+  <h1>The Anchoring Effect Study</h1>
+  <div class="category">Cognitive Bias Activities</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>The Task:</strong> Before each question, you'll see a randomly generated number. You can use it however you like — or ignore it entirely. Then give your best estimate for the question.</p>
+    <p>There are 4 questions. At the end, you'll see how your estimates compared to the true answers and whether the random numbers influenced you.</p>
+  </div>
+
+  <div class="card" id="question-card">
+    <div class="progress-bar-label">
+      <span id="q-progress-label">Question 1 of 4</span>
+      <span id="q-pct-label">25%</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="q-progress-bar" style="width:25%;"></div>
+    </div>
+
+    <div id="anchor-area" style="margin-top:20px;"></div>
+    <div id="question-area"></div>
+    <div id="q-feedback" style="margin-top:10px;"></div>
+  </div>
+
+  <div id="results-card" style="display:none;" class="card"></div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Concept Revealed: The Anchoring Effect</h3>
+    <p><strong>The Anchoring Effect</strong> — The random number you saw before each question should have had zero influence on your estimate — it was completely arbitrary. Yet research consistently shows that higher anchors produce higher estimates and lower anchors produce lower estimates. Our minds "anchor" on the first number we see, then adjust from it — never moving far enough from where we started.</p>
+    <p style="margin-top:10px;color:var(--muted);font-size:.88rem;">Tversky and Kahneman's original 1974 study used a spinning wheel (rigged to land on 10 or 65) before asking "What percentage of African nations are in the UN?" Groups anchored to 65 estimated 45% on average; groups anchored to 10 estimated 25% on average. The wheel was obviously random — yet it moved their answers by 20 percentage points.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a href="04-endowment-effect.html" class="btn btn-outline">← Endowment Effect</a>
+    <a href="06-halo-effect.html" class="btn btn-primary">Next: Halo Effect →</a>
+  </div>
+
+</div>
+
+<script>
+  const questions = [
+    {
+      text: "What percentage of African countries are members of the United Nations?",
+      unit: "%",
+      trueAnswer: 98,
+      trueDisplay: "~98%",
+      hint: "Enter a number from 0–100"
+    },
+    {
+      text: "How many miles long is the Amazon River?",
+      unit: "miles",
+      trueAnswer: 4000,
+      trueDisplay: "~4,000 miles",
+      hint: "Enter a number of miles"
+    },
+    {
+      text: "In what year was the Eiffel Tower built (construction completed)?",
+      unit: "",
+      trueAnswer: 1889,
+      trueDisplay: "1889",
+      hint: "Enter a 4-digit year"
+    },
+    {
+      text: "What percentage of the human body is water?",
+      unit: "%",
+      trueAnswer: 60,
+      trueDisplay: "~60%",
+      hint: "Enter a number from 0–100"
+    }
+  ];
+
+  function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  // Generate anchors: each is randomly high (65–95) or low (5–35)
+  const anchors = questions.map(() => {
+    const isHigh = Math.random() < 0.5;
+    return {
+      value: isHigh ? randInt(65, 95) : randInt(5, 35),
+      type: isHigh ? 'high' : 'low'
+    };
+  });
+
+  const responses = [];
+  let current = 0;
+
+  function renderQuestion() {
+    const q = questions[current];
+    const anchor = anchors[current];
+    const pct = Math.round((current + 1) / questions.length * 100);
+
+    document.getElementById('q-progress-label').textContent = `Question ${current + 1} of ${questions.length}`;
+    document.getElementById('q-pct-label').textContent = pct + '%';
+    document.getElementById('q-progress-bar').style.width = pct + '%';
+
+    document.getElementById('anchor-area').innerHTML = `
+      <div class="anchor-display anchor-${anchor.type}">
+        <div class="anchor-label">Your random number is:</div>
+        <div class="anchor-number">${anchor.value}</div>
+      </div>`;
+
+    document.getElementById('question-area').innerHTML = `
+      <div class="question-box">
+        <div class="q-text">${q.text}</div>
+        <div class="answer-input-row">
+          <input type="number" id="estimate-input" placeholder="${q.hint}" />
+          ${q.unit ? `<span style="font-weight:700;color:var(--muted);">${q.unit}</span>` : ''}
+          <button class="btn btn-primary" onclick="submitEstimate()">Submit →</button>
+        </div>
+      </div>`;
+
+    document.getElementById('q-feedback').innerHTML = '';
+    document.getElementById('estimate-input').focus();
+    document.getElementById('estimate-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitEstimate();
+    });
+  }
+
+  function submitEstimate() {
+    const val = parseFloat(document.getElementById('estimate-input').value);
+    if (isNaN(val)) {
+      document.getElementById('q-feedback').innerHTML = `<div class="alert alert-danger">Please enter a number.</div>`;
+      return;
+    }
+
+    const q = questions[current];
+    const anchor = anchors[current];
+    responses.push({ q: q.text, anchor: anchor.value, anchorType: anchor.type, estimate: val, truth: q.trueAnswer, trueDisplay: q.trueDisplay, unit: q.unit });
+
+    current++;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults() {
+    document.getElementById('question-card').style.display = 'none';
+    document.getElementById('results-card').style.display = 'block';
+
+    // Bias analysis: for high anchors, did estimate trend high relative to true answer?
+    // We define "biased toward anchor" if:
+    //   high anchor → estimate > true answer
+    //   low anchor  → estimate < true answer
+    let biasedCount = 0;
+    responses.forEach(r => {
+      const biasedToward = (r.anchorType === 'high' && r.estimate > r.truth) ||
+                           (r.anchorType === 'low'  && r.estimate < r.truth);
+      if (biasedToward) biasedCount++;
+    });
+
+    const tableRows = responses.map((r, i) => {
+      const biasedToward = (r.anchorType === 'high' && r.estimate > r.truth) ||
+                           (r.anchorType === 'low'  && r.estimate < r.truth);
+      const anchorClass = r.anchorType === 'high' ? 'anchor-cell-high' : 'anchor-cell-low';
+      const biasLabel = biasedToward
+        ? `<span class="bias-note bias-toward">Toward anchor</span>`
+        : `<span class="bias-note bias-against">Away from anchor</span>`;
+      const unitSuffix = r.unit ? ' ' + r.unit : '';
+      const shortQ = questions[i].text.length > 50
+        ? questions[i].text.substring(0, 50) + '…'
+        : questions[i].text;
+      return `<tr>
+        <td style="font-size:.85rem;">${shortQ}</td>
+        <td class="${anchorClass}">${r.anchor} <span style="font-size:.75rem;font-weight:600;">(${r.anchorType})</span></td>
+        <td><strong>${r.estimate}${unitSuffix}</strong></td>
+        <td>${r.trueDisplay}</td>
+        <td>${biasLabel}</td>
+      </tr>`;
+    }).join('');
+
+    const biasMsg = biasedCount >= 3
+      ? `<div class="analysis-card biased"><strong>Anchoring detected!</strong> ${biasedCount} of 4 of your estimates trended toward the random anchor number. Even though the anchors were meaningless, they likely pulled your guesses in their direction.</div>`
+      : biasedCount === 2
+      ? `<div class="analysis-card biased"><strong>Mixed results.</strong> 2 of your estimates trended toward the anchor. With more trials, anchoring effects typically become clearer — the bias is subtle but consistent across populations.</div>`
+      : `<div class="analysis-card unbiased"><strong>You resisted!</strong> Your estimates mostly went against the anchor direction this time. But anchoring is a population-level effect — most people, most of the time, are pulled toward whatever number they see first.</div>`;
+
+    document.getElementById('results-card').innerHTML = `
+      <h2 style="margin-bottom:16px;">Your Results</h2>
+      <table>
+        <thead><tr><th>Question</th><th>Anchor</th><th>Your Estimate</th><th>True Answer</th><th>Bias?</th></tr></thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+      ${biasMsg}
+      <div class="alert alert-info" style="margin-top:8px;">
+        <strong>Classic finding:</strong> In Tversky &amp; Kahneman's study, a random wheel landing on 65 vs. 10 shifted UN membership estimates by <strong>20 percentage points</strong> — even though participants knew the number was random.
+      </div>`;
+
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  renderQuestion();
+</script>
+
+</body>
+</html>

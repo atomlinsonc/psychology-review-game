@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blind Spot Discovery Lab</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .canvas-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    #blindSpotCanvas {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      cursor: crosshair;
+      max-width: 100%;
+    }
+
+    .slider-section {
+      max-width: 600px;
+      margin: 0 auto 20px;
+    }
+    .slider-section label {
+      display: block;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      height: 8px;
+    }
+
+    .detection-badge {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 1rem;
+      transition: all 0.3s;
+    }
+    .badge-normal { background: #eef2ff; color: var(--primary); }
+    .badge-detected { background: #fff3cd; color: #856404; border: 2px solid var(--warning); animation: pulse 0.8s infinite alternate; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+    .trial-grid {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    .trial-card {
+      flex: 1;
+      min-width: 120px;
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .trial-card.done { border-color: var(--success); background: #eafaf1; }
+    .trial-card .t-num { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+    .trial-card .t-val { font-size: 1.4rem; font-weight: 800; color: var(--primary); }
+    .trial-card .t-val.pending { color: var(--border); }
+
+    .version-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .version-tab {
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .9rem;
+      transition: all 0.2s;
+    }
+    .version-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .retina-diagram {
+      background: #0a0a1a;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #retinaSvg {
+      max-width: 100%;
+    }
+
+    .step-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+
+    .instruction-highlight {
+      background: #fff9e6;
+      border: 2px solid var(--warning);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      font-size: 1rem;
+      color: #856404;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 18 of 31</div>
+  <h1>Blind Spot Discovery Lab</h1>
+  <div class="category">Sensation &amp; Perception Labs</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>Instructions:</strong> Find your retinal blind spot using this interactive demo. Follow the steps for each version, then complete 3 recorded trials to calculate your average blind spot position.</p>
+  </div>
+
+  <!-- Version Tabs -->
+  <div class="version-tabs">
+    <button class="version-tab active" onclick="setVersion('left')">Left Eye Version</button>
+    <button class="version-tab" onclick="setVersion('right')">Right Eye Version</button>
+  </div>
+
+  <!-- Main Demo Card -->
+  <div class="card">
+    <h2 id="version-title">Left Eye Version</h2>
+    <div id="version-instructions" class="instruction-highlight">
+      Close your <strong>RIGHT</strong> eye. Focus your <strong>LEFT</strong> eye on the red dot. Slowly move your face toward the screen. The X will disappear when it falls on your blind spot.
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="blindSpotCanvas" width="600" height="180"></canvas>
+    </div>
+
+    <div class="slider-section">
+      <label>Adjust X Position (simulates moving your head closer/further):</label>
+      <div class="slider-row">
+        <span style="font-size:.85rem;color:var(--muted);">Far</span>
+        <input type="range" id="xSlider" min="0" max="100" value="50" oninput="updateDemo()" />
+        <span style="font-size:.85rem;color:var(--muted);">Close</span>
+        <span id="sliderVal" style="min-width:36px;text-align:center;font-weight:800;font-size:1.1rem;color:var(--primary);">50</span>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-bottom:20px;">
+      <span class="detection-badge badge-normal" id="detectionBadge">Searching for blind spot...</span>
+    </div>
+  </div>
+
+  <!-- Trial Recording -->
+  <div class="card">
+    <h2>3-Trial Recording</h2>
+    <p>When you find the position where the X disappears, click <strong>"Record Trial"</strong>. Complete 3 trials to calculate your average blind spot position.</p>
+
+    <div class="trial-grid">
+      <div class="trial-card" id="trial-card-1">
+        <div class="t-num">Trial 1</div>
+        <div class="t-val pending" id="trial-val-1">—</div>
+      </div>
+      <div class="trial-card" id="trial-card-2">
+        <div class="t-num">Trial 2</div>
+        <div class="t-val pending" id="trial-val-2">—</div>
+      </div>
+      <div class="trial-card" id="trial-card-3">
+        <div class="t-num">Trial 3</div>
+        <div class="t-val pending" id="trial-val-3">—</div>
+      </div>
+      <div class="trial-card" id="trial-card-avg" style="border-color:var(--warning);background:#fff9e6;">
+        <div class="t-num">Average</div>
+        <div class="t-val pending" id="trial-val-avg">—</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <button class="btn btn-accent" id="recordBtn" onclick="recordTrial()">Record Trial</button>
+      <button class="btn btn-outline" onclick="resetTrials()">Reset Trials</button>
+    </div>
+    <div id="trial-feedback" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Retina Diagram -->
+  <div class="card">
+    <h2>Where Is the Blind Spot?</h2>
+    <p>The blind spot is located at the <strong>optic disc</strong> — the point where the optic nerve exits the back of the eye. There are no photoreceptors (rods or cones) at this location.</p>
+
+    <div class="retina-diagram">
+      <svg id="retinaSvg" viewBox="0 0 520 260" width="520" height="260" xmlns="http://www.w3.org/2000/svg">
+        <!-- Eyeball outline -->
+        <ellipse cx="200" cy="130" rx="160" ry="115" fill="#1a1a3a" stroke="#4a5580" stroke-width="2"/>
+        <!-- Retina layer -->
+        <ellipse cx="200" cy="130" rx="145" ry="100" fill="none" stroke="#ff8c42" stroke-width="3" stroke-dasharray="6 3"/>
+        <!-- Lens -->
+        <ellipse cx="80" cy="130" rx="22" ry="40" fill="#2a4080" stroke="#6080c0" stroke-width="2"/>
+        <!-- Pupil/iris -->
+        <circle cx="65" cy="130" r="28" fill="#111133" stroke="#3a50a0" stroke-width="2"/>
+        <circle cx="65" cy="130" r="16" fill="#050510"/>
+        <!-- Light rays -->
+        <line x1="20" y1="110" x2="65" y2="125" stroke="#ffff88" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>
+        <line x1="20" y1="130" x2="65" y2="130" stroke="#ffff88" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>
+        <line x1="20" y1="150" x2="65" y2="135" stroke="#ffff88" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>
+        <!-- Fovea (center of sharp vision) -->
+        <circle cx="300" cy="130" r="14" fill="#27ae60"/>
+        <text x="300" y="134" text-anchor="middle" font-size="9" fill="#fff" font-family="sans-serif" font-weight="bold">fovea</text>
+        <!-- Optic disc / blind spot -->
+        <circle cx="240" cy="175" r="16" fill="#e84545"/>
+        <text x="240" y="179" text-anchor="middle" font-size="8" fill="#fff" font-family="sans-serif" font-weight="bold">optic</text>
+        <text x="240" y="189" text-anchor="middle" font-size="7" fill="#fff" font-family="sans-serif">disc</text>
+        <!-- Optic nerve -->
+        <rect x="220" y="225" width="40" height="32" rx="4" fill="#c0392b"/>
+        <line x1="240" y1="191" x2="240" y2="225" stroke="#c0392b" stroke-width="8"/>
+        <!-- Photoreceptors annotation (rods/cones) -->
+        <text x="310" y="98" font-size="11" fill="#ff8c42" font-family="sans-serif">Rod &amp; Cone layer</text>
+        <line x1="305" y1="100" x2="290" y2="112" stroke="#ff8c42" stroke-width="1"/>
+        <!-- Fovea label -->
+        <text x="300" y="155" text-anchor="middle" font-size="10" fill="#27ae60" font-family="sans-serif">Center of sharp vision</text>
+        <!-- Blind spot label -->
+        <text x="130" y="220" font-size="10" fill="#e84545" font-family="sans-serif">Optic Disc =</text>
+        <text x="130" y="232" font-size="10" fill="#e84545" font-family="sans-serif">BLIND SPOT</text>
+        <text x="130" y="244" font-size="9" fill="#e84545" font-family="sans-serif">(no photoreceptors)</text>
+        <line x1="183" y1="230" x2="222" y2="195" stroke="#e84545" stroke-width="1.5"/>
+        <!-- Brain / optic nerve label -->
+        <text x="248" y="253" text-anchor="middle" font-size="10" fill="#c0392b" font-family="sans-serif">To Brain</text>
+
+        <!-- Legend panel -->
+        <rect x="395" y="30" width="115" height="100" rx="8" fill="#111133" stroke="#4a5580" stroke-width="1"/>
+        <text x="452" y="50" text-anchor="middle" font-size="11" fill="#ccc" font-family="sans-serif" font-weight="bold">Legend</text>
+        <circle cx="415" cy="68" r="7" fill="#27ae60"/>
+        <text x="427" y="72" font-size="10" fill="#ccc" font-family="sans-serif">Fovea</text>
+        <circle cx="415" cy="90" r="7" fill="#e84545"/>
+        <text x="427" y="94" font-size="10" fill="#ccc" font-family="sans-serif">Optic Disc</text>
+        <line x1="408" y1="110" x2="422" y2="110" stroke="#ff8c42" stroke-width="2" stroke-dasharray="4 2"/>
+        <text x="427" y="114" font-size="10" fill="#ccc" font-family="sans-serif">Retina</text>
+      </svg>
+    </div>
+    <p style="margin-top:14px;font-size:.9rem;">The optic disc has <strong>zero</strong> photoreceptors. Your brain fills in the gap using surrounding context — this is called <strong>perceptual filling-in</strong>.</p>
+  </div>
+
+  <!-- Concept Reveal -->
+  <button class="btn btn-primary btn-lg" onclick="showConcept()" id="conceptBtn" style="margin-bottom:20px;">Reveal Concept</button>
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Concept Revealed: The Retinal Blind Spot</h3>
+    <p><strong>The Retinal Blind Spot</strong> — Every eye has a blind spot where the optic nerve exits the retina. There are no photoreceptors (rods or cones) at this location, so anything in that part of your visual field is invisible. Normally you don't notice it because your brain fills in the gap using surrounding context (perceptual filling-in), and your two eyes cover each other's blind spots. This is called visual completion or neural interpolation.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a href="../activities/17-observational-learning.html" class="btn btn-outline">← Prev: Observational Learning</a>
+    <a href="19-stroop.html" class="btn btn-primary">Next: Stroop Effect →</a>
+  </div>
+
+</div>
+
+<script>
+  // Config
+  const BLIND_SPOT_MIN = 58;  // slider range for blind spot zone
+  const BLIND_SPOT_MAX = 72;
+
+  let currentVersion = 'left'; // 'left' or 'right'
+  let trials = [];
+  let inBlindSpot = false;
+
+  const canvas = document.getElementById('blindSpotCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function setVersion(v) {
+    currentVersion = v;
+    document.querySelectorAll('.version-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+
+    if (v === 'left') {
+      document.getElementById('version-title').textContent = 'Left Eye Version';
+      document.getElementById('version-instructions').innerHTML =
+        'Close your <strong>RIGHT</strong> eye. Focus your <strong>LEFT</strong> eye on the red dot. Slowly move your face toward the screen. The X will disappear when it falls on your blind spot.';
+    } else {
+      document.getElementById('version-title').textContent = 'Right Eye Version';
+      document.getElementById('version-instructions').innerHTML =
+        'Close your <strong>LEFT</strong> eye. Focus your <strong>RIGHT</strong> eye on the X. Slowly move your face toward the screen. The red dot will disappear when it falls on your blind spot.';
+    }
+    document.getElementById('xSlider').value = 50;
+    updateDemo();
+  }
+
+  function updateDemo() {
+    const sliderVal = parseInt(document.getElementById('xSlider').value);
+    document.getElementById('sliderVal').textContent = sliderVal;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Calculate positions
+    const dotX = currentVersion === 'left' ? 80 : W - 80;
+    const dotY = H / 2;
+
+    // X position based on slider
+    const xRange = 320;
+    const xBase = currentVersion === 'left' ? W - 80 : 80;
+    const xDir  = currentVersion === 'left' ? -1 : 1;
+    const xPos  = xBase + xDir * ((sliderVal / 100) * xRange - xRange / 2);
+    const xY    = H / 2;
+
+    // Blind spot detection
+    inBlindSpot = sliderVal >= BLIND_SPOT_MIN && sliderVal <= BLIND_SPOT_MAX;
+    const xOpacity = inBlindSpot
+      ? Math.max(0, 1 - ((sliderVal - BLIND_SPOT_MIN) / (BLIND_SPOT_MAX - BLIND_SPOT_MIN)) * 2)
+      : 1;
+    const fadeOpacity = inBlindSpot ? Math.max(0, 1 - Math.abs(sliderVal - 65) / 7) : 0;
+
+    // Draw fixation point
+    if (currentVersion === 'left') {
+      // Red dot on left
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#e84545';
+      ctx.fill();
+      // Label
+      ctx.fillStyle = '#666';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Fixation', dotX, dotY + 38);
+    } else {
+      // X on left (now it's the fixation point for right eye)
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillStyle = '#111';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✕', dotX, dotY);
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = '#666';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('Fixation', dotX, dotY + 38);
+    }
+
+    // Draw test stimulus
+    if (currentVersion === 'left') {
+      // X on right, fades in blind spot
+      ctx.globalAlpha = xOpacity;
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillStyle = '#111111';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✕', xPos, xY);
+      ctx.globalAlpha = 1;
+
+      // Blind spot text
+      if (inBlindSpot && fadeOpacity > 0.1) {
+        ctx.globalAlpha = fadeOpacity;
+        ctx.fillStyle = '#856404';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BLIND SPOT DETECTED!', W / 2, H - 24);
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      // Red dot on right, fades in blind spot
+      ctx.globalAlpha = xOpacity;
+      ctx.beginPath();
+      ctx.arc(xPos, xY, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#e84545';
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = '#666';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('Test dot', xPos, xY + 38);
+
+      if (inBlindSpot && fadeOpacity > 0.1) {
+        ctx.globalAlpha = fadeOpacity;
+        ctx.fillStyle = '#856404';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BLIND SPOT DETECTED!', W / 2, H - 24);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Detection badge
+    const badge = document.getElementById('detectionBadge');
+    if (inBlindSpot) {
+      badge.textContent = 'BLIND SPOT DETECTED!';
+      badge.className = 'detection-badge badge-detected';
+    } else {
+      badge.textContent = 'Searching for blind spot...';
+      badge.className = 'detection-badge badge-normal';
+    }
+  }
+
+  function recordTrial() {
+    if (trials.length >= 3) return;
+    const sliderVal = parseInt(document.getElementById('xSlider').value);
+    trials.push(sliderVal);
+    const n = trials.length;
+
+    document.getElementById(`trial-val-${n}`).textContent = sliderVal;
+    document.getElementById(`trial-val-${n}`).classList.remove('pending');
+    document.getElementById(`trial-card-${n}`).classList.add('done');
+
+    if (n === 3) {
+      const avg = Math.round(trials.reduce((a, b) => a + b, 0) / 3);
+      document.getElementById('trial-val-avg').textContent = avg;
+      document.getElementById('trial-val-avg').classList.remove('pending');
+      document.getElementById('trial-card-avg').style.borderColor = 'var(--success)';
+      document.getElementById('trial-card-avg').style.background = '#eafaf1';
+
+      const inZone = avg >= BLIND_SPOT_MIN && avg <= BLIND_SPOT_MAX;
+      document.getElementById('trial-feedback').innerHTML = inZone
+        ? '<div class="alert alert-success">Your average falls in the expected blind spot zone! Great result.</div>'
+        : `<div class="alert alert-info">Your average: ${avg}. The typical blind spot zone is around 58–72 on this slider. Try adjusting your viewing distance or try the other eye version.</div>`;
+
+      document.getElementById('recordBtn').disabled = true;
+    } else {
+      document.getElementById('trial-feedback').innerHTML = `<div class="alert alert-info">Trial ${n} recorded. ${3 - n} more to go.</div>`;
+    }
+  }
+
+  function resetTrials() {
+    trials = [];
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById(`trial-val-${i}`).textContent = '—';
+      document.getElementById(`trial-val-${i}`).classList.add('pending');
+      document.getElementById(`trial-card-${i}`).classList.remove('done');
+    }
+    document.getElementById('trial-val-avg').textContent = '—';
+    document.getElementById('trial-val-avg').classList.add('pending');
+    document.getElementById('trial-card-avg').style.borderColor = 'var(--warning)';
+    document.getElementById('trial-card-avg').style.background = '#fff9e6';
+    document.getElementById('trial-feedback').innerHTML = '';
+    document.getElementById('recordBtn').disabled = false;
+  }
+
+  function showConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('conceptBtn').style.display = 'none';
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Initial render
+  updateDemo();
+</script>
+
+</body>
+</html>

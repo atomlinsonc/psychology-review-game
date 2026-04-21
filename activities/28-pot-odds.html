@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Texas Hold'em Pot Odds — Expected Value Calculation</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .poker-table {
+      background: #1a5c2a;
+      border-radius: 16px;
+      padding: 20px;
+      margin: 16px 0;
+      border: 3px solid #0d3d1a;
+      box-shadow: inset 0 0 30px rgba(0,0,0,.3);
+    }
+    .card-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .playing-card {
+      background: #fff;
+      border-radius: 8px;
+      width: 52px;
+      height: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 900;
+      border: 2px solid #ddd;
+      box-shadow: 0 2px 6px rgba(0,0,0,.3);
+      line-height: 1.2;
+      user-select: none;
+    }
+    .playing-card .rank { font-size: 1.1rem; }
+    .playing-card .suit { font-size: 1.2rem; }
+    .playing-card.red { color: #cc0000; }
+    .playing-card.black { color: #111; }
+    .playing-card.hole { background: #eef2ff; border-color: var(--primary); }
+    .card-label {
+      text-align: center;
+      font-size: .72rem;
+      color: rgba(255,255,255,.7);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .pot-info {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .pot-chip {
+      background: rgba(255,255,255,.15);
+      border: 2px solid rgba(255,255,255,.4);
+      border-radius: 10px;
+      padding: 8px 16px;
+      text-align: center;
+      color: #fff;
+      min-width: 110px;
+    }
+    .pot-chip .pc-val { font-size: 1.3rem; font-weight: 800; }
+    .pot-chip .pc-lbl { font-size: .72rem; opacity: .8; text-transform: uppercase; letter-spacing: .05em; }
+
+    .ev-formula {
+      background: #1a1a2e;
+      color: #79c0ff;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-family: monospace;
+      font-size: .92rem;
+      margin: 16px 0;
+      line-height: 1.7;
+    }
+    .ev-formula .formula-line { margin-bottom: 4px; }
+    .ev-formula .formula-em  { color: #7ee787; font-weight: 700; }
+
+    .step-calc {
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 12px 0;
+    }
+    .step-calc h4 { font-size: .9rem; color: var(--primary); margin-bottom: 8px; }
+    .step-calc .calc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .88rem;
+    }
+    .step-calc .calc-row:last-child { border-bottom: none; }
+    .step-calc .calc-row .cr-label { color: var(--muted); }
+    .step-calc .calc-row .cr-val   { font-weight: 700; color: var(--primary); }
+
+    .decision-input {
+      display: flex;
+      gap: 12px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .decision-btn {
+      flex: 1;
+      min-width: 130px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 3px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 1rem;
+      transition: all .2s;
+      text-align: center;
+    }
+    .decision-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+    .decision-btn.call-btn:hover { border-color: var(--success); background: #eafaf1; color: var(--success); }
+    .decision-btn.fold-btn:hover { border-color: var(--accent); background: #fff0f0; color: var(--accent); }
+    .decision-btn.selected-call { border-color: var(--success); background: #eafaf1; color: var(--success); }
+    .decision-btn.selected-fold { border-color: var(--accent); background: #fff0f0; color: var(--accent); }
+
+    .answer-reveal {
+      display: none;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-top: 12px;
+    }
+    .answer-reveal.correct  { background: #eafaf1; border: 2px solid var(--success); }
+    .answer-reveal.incorrect { background: #fff0f0; border: 2px solid var(--accent); }
+    .answer-reveal h4 { margin-bottom: 8px; font-size: 1rem; }
+    .answer-reveal .full-calc { font-family: monospace; font-size: .88rem; line-height: 1.8; }
+
+    .problem-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .problem-tab {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .88rem;
+      color: var(--muted);
+      transition: all .2s;
+    }
+    .problem-tab.active  { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .problem-tab.solved  { border-color: var(--success); color: var(--success); }
+    .problem-tab.solved.active { background: var(--success); color: #fff; }
+    .problem-panel { display: none; }
+    .problem-panel.active { display: block; }
+
+    .outs-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .out-card {
+      background: #eef2ff;
+      border: 2px solid var(--primary);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .breakeven-calc {
+      background: #fff9e6;
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 12px 0;
+    }
+    .breakeven-calc h4 { color: #856404; margin-bottom: 8px; font-size: .95rem; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 28 of 31</div>
+  <h1>Texas Hold'em Pot Odds — Expected Value Calculation</h1>
+  <div class="category">Economics &amp; Game Theory</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="instructions">
+      <p>Poker is pure applied mathematics. Every call or fold decision reduces to a single EV calculation. Work through three real hand scenarios — decide Call or Fold, then check the math.</p>
+    </div>
+
+    <div class="ev-formula">
+      <div class="formula-line">EV Formula:</div>
+      <div class="formula-line"><span class="formula-em">EV = (Equity × Pot) − ((1 − Equity) × Call Amount)</span></div>
+      <div class="formula-line" style="color:#a8b2d8;">Where Equity = your probability of winning = outs ÷ remaining cards</div>
+      <div class="formula-line" style="color:#a8b2d8;">If EV &gt; 0 → CALL &nbsp;|&nbsp; If EV &lt; 0 → FOLD</div>
+    </div>
+
+    <div class="problem-tabs">
+      <div class="problem-tab active" onclick="switchProblem(0)" id="ptab-0">Problem 1: Flush Draw</div>
+      <div class="problem-tab" onclick="switchProblem(1)" id="ptab-1">Problem 2: Gut-Shot</div>
+      <div class="problem-tab" onclick="switchProblem(2)" id="ptab-2">Problem 3: Break-Even</div>
+    </div>
+  </div>
+
+  <!-- PROBLEM 1 -->
+  <div class="problem-panel active" id="prob-0">
+    <div class="card">
+      <h2>Problem 1 — The Classic Flush Draw</h2>
+
+      <div class="poker-table">
+        <div class="card-label">Your Hole Cards</div>
+        <div class="card-row">
+          <div class="playing-card red hole"><div class="rank">A</div><div class="suit">♥</div></div>
+          <div class="playing-card red hole"><div class="rank">9</div><div class="suit">♥</div></div>
+        </div>
+        <div class="card-label" style="margin-top:12px;">Community Cards (Flop)</div>
+        <div class="card-row">
+          <div class="playing-card red"><div class="rank">K</div><div class="suit">♥</div></div>
+          <div class="playing-card red"><div class="rank">7</div><div class="suit">♥</div></div>
+          <div class="playing-card black"><div class="rank">2</div><div class="suit">♣</div></div>
+        </div>
+        <div class="pot-info">
+          <div class="pot-chip"><div class="pc-val">$500</div><div class="pc-lbl">Pot Size</div></div>
+          <div class="pot-chip"><div class="pc-val">$100</div><div class="pc-lbl">Call Amount</div></div>
+          <div class="pot-chip"><div class="pc-val">25%</div><div class="pc-lbl">Your Equity</div></div>
+        </div>
+      </div>
+
+      <div class="step-calc">
+        <h4>Situation Analysis</h4>
+        <div class="calc-row"><span class="cr-label">Your draw</span><span class="cr-val">Flush draw (4 hearts, need 1 more)</span></div>
+        <div class="calc-row"><span class="cr-label">Outs</span><span class="cr-val">9 hearts remaining in deck</span></div>
+        <div class="calc-row"><span class="cr-label">Remaining cards</span><span class="cr-val">47 unseen cards</span></div>
+        <div class="calc-row"><span class="cr-label">Equity (approx.)</span><span class="cr-val">9 ÷ 47 ≈ 19% per card, ~25% by river (rule of 4)</span></div>
+      </div>
+
+      <div class="outs-list">
+        <div class="out-card">2♥</div><div class="out-card">3♥</div><div class="out-card">4♥</div>
+        <div class="out-card">5♥</div><div class="out-card">6♥</div><div class="out-card">8♥</div>
+        <div class="out-card">10♥</div><div class="out-card">J♥</div><div class="out-card">Q♥</div>
+      </div>
+      <p style="color:var(--muted);font-size:.82rem;">These 9 hearts are your outs — any one of them makes your flush.</p>
+
+      <p style="font-weight:700;margin-top:16px;">Should you CALL $100 into a $500 pot with 25% equity?</p>
+
+      <div class="decision-input">
+        <button class="decision-btn call-btn" onclick="submitP0('call')">✅ CALL — It's +EV</button>
+        <button class="decision-btn fold-btn" onclick="submitP0('fold')">❌ FOLD — It's −EV</button>
+      </div>
+
+      <div class="answer-reveal" id="p0-answer"></div>
+    </div>
+  </div>
+
+  <!-- PROBLEM 2 -->
+  <div class="problem-panel" id="prob-1">
+    <div class="card">
+      <h2>Problem 2 — The Gut-Shot Straight Draw</h2>
+
+      <div class="poker-table">
+        <div class="card-label">Your Hole Cards</div>
+        <div class="card-row">
+          <div class="playing-card black hole"><div class="rank">9</div><div class="suit">♠</div></div>
+          <div class="playing-card black hole"><div class="rank">5</div><div class="suit">♣</div></div>
+        </div>
+        <div class="card-label" style="margin-top:12px;">Community Cards (Flop)</div>
+        <div class="card-row">
+          <div class="playing-card red"><div class="rank">6</div><div class="suit">♦</div></div>
+          <div class="playing-card black"><div class="rank">7</div><div class="suit">♣</div></div>
+          <div class="playing-card red"><div class="rank">J</div><div class="suit">♥</div></div>
+        </div>
+        <div class="pot-info">
+          <div class="pot-chip"><div class="pc-val">$200</div><div class="pc-lbl">Pot Size</div></div>
+          <div class="pot-chip"><div class="pc-val">$150</div><div class="pc-lbl">Call Amount</div></div>
+          <div class="pot-chip"><div class="pc-val">~10%</div><div class="pc-lbl">Your Equity</div></div>
+        </div>
+      </div>
+
+      <div class="step-calc">
+        <h4>Situation Analysis</h4>
+        <div class="calc-row"><span class="cr-label">Your draw</span><span class="cr-val">Gut-shot straight: need an 8 (5-6-7-8-9)</span></div>
+        <div class="calc-row"><span class="cr-label">Outs</span><span class="cr-val">4 eights remaining in deck</span></div>
+        <div class="calc-row"><span class="cr-label">Remaining cards</span><span class="cr-val">47 unseen cards</span></div>
+        <div class="calc-row"><span class="cr-label">Equity (approx.)</span><span class="cr-val">4 ÷ 47 ≈ 8.5%, ~10% by river (rule of 4: 4×2=8%)</span></div>
+      </div>
+
+      <div class="outs-list">
+        <div class="out-card">8♠</div><div class="out-card">8♥</div>
+        <div class="out-card">8♦</div><div class="out-card">8♣</div>
+      </div>
+      <p style="color:var(--muted);font-size:.82rem;">Only 4 outs — much harder to hit than a flush draw.</p>
+
+      <p style="font-weight:700;margin-top:16px;">Should you CALL $150 into a $200 pot with ~10% equity?</p>
+
+      <div class="decision-input">
+        <button class="decision-btn call-btn" onclick="submitP1('call')">✅ CALL — It's +EV</button>
+        <button class="decision-btn fold-btn" onclick="submitP1('fold')">❌ FOLD — It's −EV</button>
+      </div>
+
+      <div class="answer-reveal" id="p1-answer"></div>
+    </div>
+  </div>
+
+  <!-- PROBLEM 3 -->
+  <div class="problem-panel" id="prob-2">
+    <div class="card">
+      <h2>Problem 3 — Find the Break-Even Equity</h2>
+
+      <div class="poker-table">
+        <div class="card-label">Your Hole Cards</div>
+        <div class="card-row">
+          <div class="playing-card black hole"><div class="rank">Q</div><div class="suit">♣</div></div>
+          <div class="playing-card black hole"><div class="rank">J</div><div class="suit">♠</div></div>
+        </div>
+        <div class="card-label" style="margin-top:12px;">Community Cards (Flop)</div>
+        <div class="card-row">
+          <div class="playing-card black"><div class="rank">10</div><div class="suit">♠</div></div>
+          <div class="playing-card red"><div class="rank">9</div><div class="suit">♦</div></div>
+          <div class="playing-card red"><div class="rank">2</div><div class="suit">♥</div></div>
+        </div>
+        <div class="pot-info">
+          <div class="pot-chip"><div class="pc-val">$300</div><div class="pc-lbl">Pot Size</div></div>
+          <div class="pot-chip"><div class="pc-val">$100</div><div class="pc-lbl">Call Amount</div></div>
+          <div class="pot-chip"><div class="pc-val">?</div><div class="pc-lbl">Your Equity</div></div>
+        </div>
+      </div>
+
+      <div class="breakeven-calc">
+        <h4>Step 1: Calculate Break-Even Equity</h4>
+        <p style="font-size:.88rem;color:var(--text);margin-bottom:8px;">Break-even equity is the minimum equity needed to make this call EV-neutral (EV = 0).</p>
+        <p style="font-family:monospace;font-size:.9rem;">Break-Even Equity = Call ÷ (Pot + Call) = $100 ÷ ($300 + $100) = $100 ÷ $400 = <strong>25%</strong></p>
+        <p style="font-size:.85rem;color:var(--muted);margin-top:6px;">You need at least 25% equity to break even. More than 25% = profitable call.</p>
+      </div>
+
+      <div class="step-calc">
+        <h4>Step 2: Count Your Outs</h4>
+        <div class="calc-row"><span class="cr-label">You have Q♣-J♠ with 10♠-9♦ on board</span><span class="cr-val">Open-ended straight draw!</span></div>
+        <div class="calc-row"><span class="cr-label">Need a King (K makes K-Q-J-10-9)</span><span class="cr-val">4 outs</span></div>
+        <div class="calc-row"><span class="cr-label">Need an Eight (8 makes J-10-9-8-... wait)</span><span class="cr-val">Actually: need 8 for 8-9-10-J-Q = 4 more outs</span></div>
+        <div class="calc-row"><span class="cr-label">Total outs</span><span class="cr-val">8 outs (open-ended straight draw)</span></div>
+        <div class="calc-row"><span class="cr-label">Equity = 8 ÷ 47</span><span class="cr-val">≈ 17% (next card only)</span></div>
+      </div>
+
+      <div class="outs-list">
+        <div class="out-card">K♠</div><div class="out-card">K♥</div><div class="out-card">K♦</div><div class="out-card">K♣</div>
+        <div class="out-card">8♠</div><div class="out-card">8♥</div><div class="out-card">8♦</div><div class="out-card">8♣</div>
+      </div>
+
+      <p style="font-weight:700;margin-top:16px;">You need 25% to break even. You have ~17% equity (8 outs ÷ 47 cards). Should you CALL?</p>
+
+      <div class="decision-input">
+        <button class="decision-btn call-btn" onclick="submitP2('call')">✅ CALL — I have enough equity</button>
+        <button class="decision-btn fold-btn" onclick="submitP2('fold')">❌ FOLD — Not enough equity</button>
+      </div>
+
+      <div class="answer-reveal" id="p2-answer"></div>
+    </div>
+  </div>
+
+  <div class="card" id="reveal-trigger" style="display:none;">
+    <button class="btn btn-primary btn-lg" style="width:100%;" onclick="showReveal()">Reveal the Psychology Concept</button>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Expected Value in Decision-Making</h3>
+    <p>Pot odds translate poker decisions into pure EV math. A +EV play earns money over many repetitions, even if it loses this hand. A −EV play loses money on average, even if it wins occasionally. This is the core of rational decision-making under uncertainty: you can't control outcomes, but you can control whether your decisions are +EV or −EV. The same logic applies to insurance, investing, medical screening decisions, and business risk assessment.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a class="btn btn-outline" href="27-dominant-strategy.html">← Prev</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 28 of 31</span>
+    <a class="btn btn-primary" href="29-comparative-advantage.html">Next →</a>
+  </div>
+</div>
+
+<script>
+const solvedProblems = [false, false, false];
+
+function switchProblem(n) {
+  document.querySelectorAll('.problem-tab').forEach((t, i) => t.classList.toggle('active', i === n));
+  document.querySelectorAll('.problem-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+}
+
+function markSolved(n) {
+  solvedProblems[n] = true;
+  document.getElementById('ptab-' + n).classList.add('solved');
+  if (solvedProblems.every(Boolean)) {
+    document.getElementById('reveal-trigger').style.display = 'block';
+    document.getElementById('reveal-trigger').scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+// Problem 0: Flush draw. EV = 0.25×500 − 0.75×100 = 125 − 75 = +$50. CALL
+function submitP0(choice) {
+  const eq = 0.25, pot = 500, call = 100;
+  const evWin = eq * pot;
+  const evLose = (1 - eq) * call;
+  const ev = evWin - evLose;
+  const correct = choice === 'call';
+  showAnswer('p0-answer', correct, choice, {
+    eq, pot, call, ev,
+    calcLine: `EV = (0.25 × $500) − (0.75 × $100) = $125 − $75 = +$50`,
+    verdict: 'CALL — This is a profitable call. Over many similar spots, you earn +$50 per call on average.',
+    explanation: '25% equity means you win 1 in 4 times. Each win earns $500, each loss costs $100. The math strongly favors calling.'
+  });
+  markSolved(0);
+}
+
+// Problem 1: Gut-shot. EV = 0.10×200 − 0.90×150 = 20 − 135 = −$115. FOLD
+function submitP1(choice) {
+  const eq = 0.10, pot = 200, call = 150;
+  const evWin = eq * pot;
+  const evLose = (1 - eq) * call;
+  const ev = evWin - evLose;
+  const correct = choice === 'fold';
+  showAnswer('p1-answer', correct, choice, {
+    eq, pot, call, ev,
+    calcLine: `EV = (0.10 × $200) − (0.90 × $150) = $20 − $135 = −$115`,
+    verdict: 'FOLD — This is a terrible call. You lose $115 on average every time you make this call.',
+    explanation: 'The pot is too small relative to the call, and your equity (10%) is far too low. You need at least 43% equity to call here ($150 ÷ $350 = 43%).'
+  });
+  markSolved(1);
+}
+
+// Problem 2: Open-ended straight. Equity ~17%, need 25%. FOLD
+function submitP2(choice) {
+  const eq = 8/47, pot = 300, call = 100;
+  const evWin = eq * pot;
+  const evLose = (1 - eq) * call;
+  const ev = evWin - evLose;
+  const correct = choice === 'fold';
+  showAnswer('p2-answer', correct, choice, {
+    eq, pot, call, ev,
+    calcLine: `EV = (${(eq*100).toFixed(1)}% × $300) − (${((1-eq)*100).toFixed(1)}% × $100) = $${evWin.toFixed(2)} − $${evLose.toFixed(2)} = $${ev.toFixed(2)}`,
+    verdict: 'FOLD — Your equity (17%) is below the 25% break-even threshold.',
+    explanation: 'Break-even = $100 ÷ $400 = 25%. You only have ~17% equity. The call is −EV by about $8.94 per occurrence. However, if there is another betting round (turn + river), you could consider implied odds — but that\'s an advanced concept.'
+  });
+  markSolved(2);
+}
+
+function showAnswer(id, correct, choice, data) {
+  const el = document.getElementById(id);
+  el.className = 'answer-reveal ' + (correct ? 'correct' : 'incorrect');
+  el.style.display = 'block';
+
+  const evSign = data.ev >= 0 ? '+' : '';
+  el.innerHTML = `
+    <h4>${correct ? '✅ Correct!' : '❌ Not quite — here\'s the math:'}</h4>
+    <div class="full-calc">
+      ${data.calcLine}<br>
+      EV = <strong>${evSign}$${data.ev.toFixed(2)}</strong> → <strong>${data.ev >= 0 ? '+EV: CALL' : '−EV: FOLD'}</strong>
+    </div>
+    <p style="margin-top:8px;font-size:.9rem;color:var(--text);">${data.verdict}</p>
+    <p style="font-size:.85rem;color:var(--muted);margin-top:4px;">${data.explanation}</p>
+  `;
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  // Disable buttons
+  const panel = el.closest('.problem-panel');
+  panel.querySelectorAll('.decision-btn').forEach(b => {
+    b.disabled = true;
+    if (b.classList.contains('call-btn') && choice === 'call') b.classList.add('selected-call');
+    if (b.classList.contains('fold-btn') && choice === 'fold') b.classList.add('selected-fold');
+  });
+}
+
+function showReveal() {
+  document.getElementById('concept-reveal').classList.add('show');
+  document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

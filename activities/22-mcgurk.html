@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The McGurk Effect — Multisensory Integration Lab</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    /* Step progress */
+    .step-progress {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 28px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .step-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 70px;
+    }
+    .step-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--muted);
+      font-weight: 800;
+      font-size: .95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--border);
+      transition: all 0.3s;
+      flex-shrink: 0;
+    }
+    .step-circle.active  { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .step-circle.done    { background: var(--success);  color: #fff; border-color: var(--success); }
+    .step-label {
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.3;
+      max-width: 70px;
+    }
+    .step-label.active { color: var(--primary); }
+    .step-connector {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      min-width: 16px;
+      margin-bottom: 22px;
+      transition: background 0.3s;
+    }
+    .step-connector.done { background: var(--success); }
+
+    /* Mouth animation */
+    .mouth-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      margin: 16px 0;
+    }
+    .face-svg-wrap {
+      margin-bottom: 12px;
+    }
+    .mouth-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-align: center;
+      margin-top: 8px;
+    }
+    .mouth-sublabel {
+      font-size: .85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* Syllable display */
+    .syllable-big {
+      font-size: 3.2rem;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: .08em;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 12px 0;
+      transition: all 0.3s;
+    }
+    .syl-audio   { background: #e3f2fd; color: #1565c0; border: 3px solid #2196f3; }
+    .syl-visual  { background: #f3e5f5; color: #6a1b9a; border: 3px solid #9c27b0; }
+    .syl-combined { background: #fff3e0; color: #e65100; border: 3px solid #ff9800; }
+    .syl-result  { background: #e8f5e9; color: #1b5e20; border: 3px solid #4caf50; }
+
+    /* Answer options */
+    .answer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .answer-btn {
+      padding: 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-bg);
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      transition: all 0.18s;
+      letter-spacing: .06em;
+    }
+    .answer-btn:hover    { border-color: var(--primary); background: #eef2ff; transform: translateY(-1px); }
+    .answer-btn:disabled { cursor: default; transform: none; opacity: .7; }
+    .answer-btn.correct  { border-color: var(--success); background: #eafaf1; color: #155724; }
+    .answer-btn.mcgurk   { border-color: #ff9800; background: #fff3e0; color: #e65100; }
+    .answer-btn.wrong    { border-color: var(--accent); background: #fff0f0; color: #721c24; }
+    .answer-btn.hint     { border-color: var(--primary); background: #eef2ff; color: var(--primary); }
+
+    /* Speaking animation on face */
+    @keyframes mouthOpen {
+      0%, 100% { d: path("M 75 105 Q 100 108 125 105"); }
+      50%       { d: path("M 75 105 Q 100 125 125 105"); }
+    }
+    @keyframes mouthOpenWide {
+      0%, 100% { d: path("M 70 102 Q 100 105 130 102"); }
+      50%       { d: path("M 70 102 Q 100 128 130 102"); }
+    }
+
+    .mouth-path-ba  { animation: mouthOpen 0.35s ease-in-out infinite; }
+    .mouth-path-ga  { animation: mouthOpenWide 0.35s ease-in-out infinite; }
+    .mouth-path-still { /* no animation */ }
+
+    /* McGurk diagram */
+    .mcgurk-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .diag-box {
+      padding: 16px 20px;
+      border-radius: 10px;
+      text-align: center;
+      min-width: 110px;
+    }
+    .diag-audio   { background: #e3f2fd; border: 2px solid #2196f3; }
+    .diag-visual  { background: #f3e5f5; border: 2px solid #9c27b0; }
+    .diag-result  { background: #fff3e0; border: 2px solid #ff9800; }
+    .diag-box .diag-top { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+    .diag-box .diag-syl { font-size: 1.8rem; font-weight: 900; letter-spacing: .08em; }
+    .diag-audio  .diag-syl { color: #1565c0; }
+    .diag-visual .diag-syl { color: #6a1b9a; }
+    .diag-result .diag-syl { color: #e65100; }
+    .diag-arrow {
+      font-size: 1.6rem;
+      color: var(--muted);
+      padding: 0 8px;
+      margin-bottom: 8px;
+      align-self: center;
+    }
+    .diag-plus {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--muted);
+      padding: 0 8px;
+      margin-bottom: 8px;
+      align-self: center;
+    }
+
+    /* Speaking indicator */
+    .speaking-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: .85rem;
+      font-weight: 700;
+    }
+    .speaking-audio { background: #e3f2fd; color: #1565c0; }
+    .speaking-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: blink 0.6s infinite alternate;
+    }
+    @keyframes blink { from { opacity: 1; } to { opacity: 0.2; } }
+
+    .step-instruction-box {
+      background: #eef2ff;
+      border-left: 4px solid var(--primary);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .step-instruction-box p { color: var(--text); font-size: .95rem; margin-bottom: 6px; }
+    .step-instruction-box p:last-child { margin-bottom: 0; }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: .95rem;
+      font-weight: 700;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-bottom: 12px;
+    }
+    .play-btn:hover { opacity: .88; }
+    .play-btn:active { transform: scale(.97); }
+    .play-btn:disabled { opacity: .45; cursor: default; }
+
+    .reveal-insight {
+      background: linear-gradient(135deg, #fff8e1, #ffe082);
+      border: 2px solid #ffc107;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin: 14px 0;
+    }
+    .reveal-insight h4 { color: #e65100; margin-bottom: 6px; font-size: .95rem; }
+    .reveal-insight p  { color: var(--text); font-size: .9rem; margin: 0; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 22 of 31</div>
+  <h1>The McGurk Effect</h1>
+  <div class="category">Sensation &amp; Perception Labs</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>Instructions:</strong> This activity demonstrates how what you <em>see</em> can override what you <em>hear</em>. Work through all four steps — each builds toward the McGurk Effect demonstration.</p>
+  </div>
+
+  <!-- Step progress bar -->
+  <div class="step-progress">
+    <div class="step-node">
+      <div class="step-circle active" id="sc-1">1</div>
+      <div class="step-label active" id="sl-1">Audio Only</div>
+    </div>
+    <div class="step-connector" id="conn-1"></div>
+    <div class="step-node">
+      <div class="step-circle" id="sc-2">2</div>
+      <div class="step-label" id="sl-2">Visual Only</div>
+    </div>
+    <div class="step-connector" id="conn-2"></div>
+    <div class="step-node">
+      <div class="step-circle" id="sc-3">3</div>
+      <div class="step-label" id="sl-3">Combined (McGurk)</div>
+    </div>
+    <div class="step-connector" id="conn-3"></div>
+    <div class="step-node">
+      <div class="step-circle" id="sc-4">4</div>
+      <div class="step-label" id="sl-4">Eyes Closed Replay</div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 1: Audio Only ══════ -->
+  <div class="phase active" id="step-1">
+    <div class="card">
+      <h2>Step 1 — Audio Only Condition</h2>
+
+      <div class="step-instruction-box">
+        <p><strong>Instructions:</strong> Look away from the screen (or close your eyes). Press Play — the computer will speak a syllable. Then answer what you heard.</p>
+        <p>Do NOT look at the screen while listening.</p>
+      </div>
+
+      <div style="text-align:center;margin:20px 0;">
+        <button class="play-btn" id="play-btn-1" onclick="playAudio('ba ba ba', 1)">
+          <span>&#9654;</span> Play Audio: "BA BA BA"
+        </button>
+        <div id="speaking-indicator-1" style="margin-top:8px;display:none;">
+          <span class="speaking-badge speaking-audio"><span class="speaking-dot"></span> Speaking...</span>
+        </div>
+      </div>
+
+      <div class="syllable-big syl-audio" style="display:none;" id="audio-label-1">BA BA BA</div>
+
+      <div id="step1-question" style="display:none;">
+        <p style="font-weight:600;margin-bottom:10px;margin-top:16px;">What did you hear?</p>
+        <div class="answer-grid" id="step1-options"></div>
+        <div id="step1-feedback" style="margin-top:12px;"></div>
+        <button class="btn btn-primary" id="step1-next" style="display:none;margin-top:14px;" onclick="goToStep(2)">Continue to Step 2 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 2: Visual Only ══════ -->
+  <div class="phase" id="step-2">
+    <div class="card">
+      <h2>Step 2 — Visual Only Condition</h2>
+
+      <div class="step-instruction-box">
+        <p><strong>Instructions:</strong> Watch the mouth animation carefully. No audio will play. What syllable does the mouth appear to be saying?</p>
+      </div>
+
+      <div class="mouth-display">
+        <div class="face-svg-wrap">
+          <svg id="face-svg-2" viewBox="0 0 200 200" width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+            <!-- Head -->
+            <circle cx="100" cy="95" r="85" fill="#fde8cc" stroke="#e0b888" stroke-width="2"/>
+            <!-- Eyes -->
+            <ellipse cx="70" cy="72" rx="12" ry="14" fill="#fff" stroke="#444" stroke-width="1.5"/>
+            <ellipse cx="130" cy="72" rx="12" ry="14" fill="#fff" stroke="#444" stroke-width="1.5"/>
+            <circle cx="70" cy="74" r="7" fill="#3a2a1a"/>
+            <circle cx="130" cy="74" r="7" fill="#3a2a1a"/>
+            <circle cx="73" cy="71" r="2.5" fill="#fff"/>
+            <circle cx="133" cy="71" r="2.5" fill="#fff"/>
+            <!-- Eyebrows -->
+            <path d="M 58 56 Q 70 51 82 56" stroke="#5a3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M 118 56 Q 130 51 142 56" stroke="#5a3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <!-- Nose -->
+            <path d="M 100 82 L 93 102 Q 100 106 107 102 Z" fill="#f0c090" stroke="#e0b080" stroke-width="1"/>
+            <!-- Mouth — GA (wide open, back of mouth) -->
+            <path id="mouth-path-2" d="M 70 125 Q 100 127 130 125" stroke="#c0785a" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <ellipse id="mouth-open-2" cx="100" cy="130" rx="30" ry="0" fill="#5a1a0a"/>
+          </svg>
+        </div>
+        <div class="mouth-label" id="mouth-label-2">Mouth is saying: "GA GA GA"</div>
+        <div class="mouth-sublabel">Back of tongue rises to the soft palate — a "K/G" sound</div>
+      </div>
+
+      <div style="text-align:center;margin-bottom:16px;">
+        <button class="play-btn" id="animate-btn-2" onclick="animateMouth(2, 'ga')">
+          <span>&#9654;</span> Animate Mouth Movement
+        </button>
+      </div>
+
+      <div id="step2-question" style="display:none;">
+        <p style="font-weight:600;margin-bottom:10px;">What syllable does the mouth appear to say?</p>
+        <div class="answer-grid" id="step2-options"></div>
+        <div id="step2-feedback" style="margin-top:12px;"></div>
+        <button class="btn btn-primary" id="step2-next" style="display:none;margin-top:14px;" onclick="goToStep(3)">Continue to Step 3 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 3: Combined ══════ -->
+  <div class="phase" id="step-3">
+    <div class="card">
+      <h2>Step 3 — Combined Condition (The McGurk Effect)</h2>
+
+      <div class="step-instruction-box">
+        <p><strong>Instructions:</strong> Watch the mouth AND listen to the audio at the same time. The audio says "BA" but the mouth moves as if saying "GA".</p>
+        <p>What do you perceive?</p>
+      </div>
+
+      <div class="mouth-display">
+        <div class="face-svg-wrap">
+          <svg id="face-svg-3" viewBox="0 0 200 200" width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="100" cy="95" r="85" fill="#fde8cc" stroke="#e0b888" stroke-width="2"/>
+            <ellipse cx="70" cy="72" rx="12" ry="14" fill="#fff" stroke="#444" stroke-width="1.5"/>
+            <ellipse cx="130" cy="72" rx="12" ry="14" fill="#fff" stroke="#444" stroke-width="1.5"/>
+            <circle cx="70" cy="74" r="7" fill="#3a2a1a"/>
+            <circle cx="130" cy="74" r="7" fill="#3a2a1a"/>
+            <circle cx="73" cy="71" r="2.5" fill="#fff"/>
+            <circle cx="133" cy="71" r="2.5" fill="#fff"/>
+            <path d="M 58 56 Q 70 51 82 56" stroke="#5a3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M 118 56 Q 130 51 142 56" stroke="#5a3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M 100 82 L 93 102 Q 100 106 107 102 Z" fill="#f0c090" stroke="#e0b080" stroke-width="1"/>
+            <path id="mouth-path-3" d="M 70 125 Q 100 127 130 125" stroke="#c0785a" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <ellipse id="mouth-open-3" cx="100" cy="130" rx="30" ry="0" fill="#5a1a0a"/>
+          </svg>
+        </div>
+        <div class="mouth-label">Watch carefully: mouth says "GA"</div>
+        <div class="mouth-sublabel" id="combined-audio-status">Audio (says "BA"): not playing yet</div>
+      </div>
+
+      <div style="text-align:center;margin-bottom:16px;">
+        <button class="play-btn" id="combined-play-btn" onclick="playCombined()">
+          <span>&#9654;</span> Play Combined (Audio: BA + Visual: GA)
+        </button>
+        <div id="speaking-indicator-3" style="margin-top:8px;display:none;">
+          <span class="speaking-badge speaking-audio"><span class="speaking-dot"></span> Playing "BA" audio + GA mouth animation</span>
+        </div>
+      </div>
+
+      <div id="step3-question" style="display:none;">
+        <p style="font-weight:600;margin-bottom:6px;">What did you perceive?</p>
+        <p style="color:var(--muted);font-size:.88rem;margin-bottom:10px;">(Most people do NOT hear "ba" or "ga" — they hear something in between!)</p>
+        <div class="answer-grid" id="step3-options"></div>
+        <div id="step3-feedback" style="margin-top:12px;"></div>
+        <button class="btn btn-primary" id="step3-next" style="display:none;margin-top:14px;" onclick="goToStep(4)">Continue to Step 4 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 4: Eyes Closed Replay ══════ -->
+  <div class="phase" id="step-4">
+    <div class="card">
+      <h2>Step 4 — Close Your Eyes and Listen Again</h2>
+
+      <div class="step-instruction-box">
+        <p><strong>Instructions:</strong> This time, look away or close your eyes. The same "BA" audio from Step 3 will play — without the visual. What do you hear now?</p>
+      </div>
+
+      <div style="text-align:center;margin:20px 0;">
+        <button class="play-btn" id="play-btn-4" onclick="playAudio('ba ba ba', 4)">
+          <span>&#9654;</span> Play Audio Again (eyes closed)
+        </button>
+        <div id="speaking-indicator-4" style="margin-top:8px;display:none;">
+          <span class="speaking-badge speaking-audio"><span class="speaking-dot"></span> Speaking...</span>
+        </div>
+      </div>
+
+      <div id="step4-question" style="display:none;">
+        <p style="font-weight:600;margin-bottom:10px;">What do you hear now (without the visual)?</p>
+        <div class="answer-grid" id="step4-options"></div>
+        <div id="step4-feedback" style="margin-top:12px;"></div>
+        <button class="btn btn-primary" id="step4-next" style="display:none;margin-top:14px;" onclick="showMcGurkSummary()">See McGurk Summary →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ Summary ══════ -->
+  <div id="mcgurk-summary" style="display:none;">
+    <div class="card">
+      <h2>The McGurk Effect — Explained</h2>
+
+      <div class="mcgurk-diagram">
+        <div class="diag-box diag-audio">
+          <div class="diag-top">Audio Input</div>
+          <div class="diag-syl">BA</div>
+        </div>
+        <div class="diag-plus">+</div>
+        <div class="diag-box diag-visual">
+          <div class="diag-top">Visual Input</div>
+          <div class="diag-syl">GA</div>
+        </div>
+        <div class="diag-arrow">→</div>
+        <div class="diag-box diag-result">
+          <div class="diag-top">Perceived Output</div>
+          <div class="diag-syl">DA</div>
+        </div>
+      </div>
+
+      <div class="reveal-insight">
+        <h4>Why "DA"?</h4>
+        <p>The brain blends the bilabial cue from the audio (BA — lips coming together) with the velar cue from the visual (GA — back of tongue). The compromise articulation — "DA" — is a mid-palate sound that partially satisfies both inputs. The brain doesn't pick one or the other; it creates a third percept.</p>
+      </div>
+
+      <div class="reveal-insight">
+        <h4>Vision Dominates Hearing in Speech</h4>
+        <p>When sensory channels conflict, the brain doesn't just average them — visual speech information often dominates auditory information. This is why lip-reading enhances speech comprehension even for people with normal hearing, and why noisy environments make us automatically watch the speaker's face.</p>
+      </div>
+
+      <table style="margin-top:16px;">
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>Condition</th>
+            <th>Expected Perception</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Audio only (BA)</td>
+            <td>"BA BA BA"</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Visual only (GA mouth)</td>
+            <td>"GA GA GA"</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Combined (BA audio + GA visual)</td>
+            <td><strong>"DA DA DA"</strong> — the McGurk Effect</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Audio only again (BA, no visual)</td>
+            <td>"BA BA BA" — reverts to true audio</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button class="btn btn-primary btn-lg" onclick="showConcept()" id="conceptBtn" style="margin-bottom:20px;">Reveal Full Concept</button>
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>Concept Revealed: The McGurk Effect</h3>
+      <p><strong>The McGurk Effect</strong> — The brain receives conflicting information from two senses and rather than picking one or averaging them, it creates a third perception that doesn't match either input. This reveals that speech perception is fundamentally multisensory — we "hear" with our eyes as well as our ears. Vision typically dominates when senses conflict. This is why lip-reading matters even for hearing people in noisy environments, and why people with hearing loss rely heavily on visual speech cues.</p>
+    </div>
+
+    <button class="btn btn-outline" onclick="restartAll()" style="margin-bottom:20px;">Start Over</button>
+  </div>
+
+  <div class="activity-nav">
+    <a href="21-sensory-adaptation.html" class="btn btn-outline">← Prev: Sensory Adaptation</a>
+    <a href="../activities/23-communist-monopoly.html" class="btn btn-primary">Next: Activity 23 →</a>
+  </div>
+
+</div>
+
+<script>
+  let currentStep = 1;
+  let mouthAnimInterval = null;
+  let speechSynthAvailable = 'speechSynthesis' in window;
+
+  // ── Utility ──
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function goToStep(n) {
+    // Mark previous as done
+    document.getElementById('sc-' + currentStep).classList.remove('active');
+    document.getElementById('sc-' + currentStep).classList.add('done');
+    document.getElementById('sl-' + currentStep).classList.remove('active');
+    if (currentStep < 4) {
+      document.getElementById('conn-' + currentStep).classList.add('done');
+    }
+
+    currentStep = n;
+    document.getElementById('sc-' + n).classList.add('active');
+    document.getElementById('sl-' + n).classList.add('active');
+
+    showPhase('step-' + n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Speech Synthesis ──
+  function speak(text, onEnd) {
+    if (!speechSynthAvailable) {
+      if (onEnd) onEnd();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.rate = 0.75;
+    utt.pitch = 1.0;
+    utt.volume = 1.0;
+    if (onEnd) utt.onend = onEnd;
+    window.speechSynthesis.speak(utt);
+  }
+
+  // ── Mouth animation ──
+  function animateMouth(svgNum, type) {
+    if (mouthAnimInterval) clearInterval(mouthAnimInterval);
+
+    const mouthPath = document.getElementById('mouth-path-' + svgNum);
+    const mouthOpen = document.getElementById('mouth-open-' + svgNum);
+    const btn = document.getElementById('animate-btn-' + svgNum);
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Animating...';
+    }
+
+    let frame = 0;
+    const frames = 18; // ~3 "syllables" of animation
+
+    mouthAnimInterval = setInterval(() => {
+      const open = Math.abs(Math.sin(frame * 0.7)) * (type === 'ga' ? 22 : 14);
+      if (mouthOpen) mouthOpen.setAttribute('ry', open);
+      if (mouthPath) {
+        const bulge = type === 'ga' ? open * 0.8 : open * 0.5;
+        mouthPath.setAttribute('d', `M 70 125 Q 100 ${125 + bulge} 130 125`);
+      }
+      frame++;
+      if (frame >= frames) {
+        clearInterval(mouthAnimInterval);
+        // Reset
+        if (mouthOpen) mouthOpen.setAttribute('ry', 0);
+        if (mouthPath) mouthPath.setAttribute('d', 'M 70 125 Q 100 127 130 125');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>&#9654;</span> Animate Again';
+        }
+
+        // Show question after first animation
+        const qEl = document.getElementById('step' + svgNum + '-question');
+        if (qEl && qEl.style.display === 'none') {
+          qEl.style.display = 'block';
+          buildStep2Options();
+        }
+      }
+    }, 100);
+  }
+
+  // ── Step 1 ──
+  function playAudio(text, step) {
+    const btn = document.getElementById('play-btn-' + step);
+    const ind = document.getElementById('speaking-indicator-' + step);
+    if (btn) btn.disabled = true;
+    if (ind) ind.style.display = 'block';
+
+    speak(text, () => {
+      if (ind) ind.style.display = 'none';
+      const lbl = document.getElementById('audio-label-' + step);
+      if (lbl) lbl.style.display = 'block';
+
+      if (step === 1) {
+        document.getElementById('step1-question').style.display = 'block';
+        buildStep1Options();
+      } else if (step === 4) {
+        document.getElementById('step4-question').style.display = 'block';
+        buildStep4Options();
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>&#9654;</span> Play Again';
+      }
+    });
+
+    // If speech synthesis unavailable, show question after delay
+    if (!speechSynthAvailable) {
+      setTimeout(() => {
+        if (ind) ind.style.display = 'none';
+        const lbl = document.getElementById('audio-label-' + step);
+        if (lbl) lbl.style.display = 'block';
+        if (step === 1) {
+          document.getElementById('step1-question').style.display = 'block';
+          buildStep1Options();
+        } else if (step === 4) {
+          document.getElementById('step4-question').style.display = 'block';
+          buildStep4Options();
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>&#9654;</span> Play Again';
+        }
+      }, 1500);
+    }
+  }
+
+  function buildStep1Options() {
+    const opts = [
+      { text: 'BA BA BA', correct: true },
+      { text: 'DA DA DA', correct: false },
+      { text: 'FA FA FA', correct: false },
+      { text: 'GA GA GA', correct: false },
+    ];
+    buildOptions('step1-options', opts, (isCorrect, btn) => {
+      const fb = document.getElementById('step1-feedback');
+      if (isCorrect) {
+        btn.classList.add('correct');
+        fb.innerHTML = '<div class="alert alert-success">Correct! Without visual input, you clearly hear "BA BA BA" — the pure audio signal.</div>';
+      } else {
+        btn.classList.add('wrong');
+        fb.innerHTML = '<div class="alert alert-info">Most people hear "BA BA BA" with audio-only. The correct syllable was BA. Continue to see what happens when we add visual information.</div>';
+        document.querySelectorAll('#step1-options .answer-btn')[0].classList.add('hint');
+      }
+      document.getElementById('step1-next').style.display = 'inline-block';
+    });
+  }
+
+  // ── Step 2 ──
+  function buildStep2Options() {
+    const opts = [
+      { text: 'BA BA BA', correct: false },
+      { text: 'DA DA DA', correct: false },
+      { text: 'GA GA GA', correct: true },
+      { text: 'FA FA FA', correct: false },
+    ];
+    buildOptions('step2-options', opts, (isCorrect, btn) => {
+      const fb = document.getElementById('step2-feedback');
+      if (isCorrect) {
+        btn.classList.add('correct');
+        fb.innerHTML = '<div class="alert alert-success">Correct! The wide-open mouth moving from the back of the throat is clearly a "GA" articulation.</div>';
+      } else {
+        btn.classList.add('wrong');
+        fb.innerHTML = '<div class="alert alert-info">The mouth is forming a "GA" — back-of-throat movement. Continue to see what happens when this visual is combined with "BA" audio.</div>';
+        document.querySelectorAll('#step2-options .answer-btn')[2].classList.add('hint');
+      }
+      document.getElementById('step2-next').style.display = 'inline-block';
+    });
+  }
+
+  // ── Step 3 ──
+  function playCombined() {
+    const btn = document.getElementById('combined-play-btn');
+    const ind = document.getElementById('speaking-indicator-3');
+    const status = document.getElementById('combined-audio-status');
+    btn.disabled = true;
+    ind.style.display = 'block';
+    status.textContent = 'Audio playing: "BA BA BA"';
+
+    // Animate mouth (GA) while audio plays
+    animateMouth(3, 'ga');
+    speak('ba ba ba', () => {
+      ind.style.display = 'none';
+      status.textContent = 'Playback complete. Answer below.';
+      btn.disabled = false;
+      btn.innerHTML = '<span>&#9654;</span> Play Again';
+      document.getElementById('step3-question').style.display = 'block';
+      buildStep3Options();
+    });
+
+    if (!speechSynthAvailable) {
+      setTimeout(() => {
+        ind.style.display = 'none';
+        status.textContent = 'Playback complete. Answer below.';
+        btn.disabled = false;
+        btn.innerHTML = '<span>&#9654;</span> Play Again';
+        document.getElementById('step3-question').style.display = 'block';
+        buildStep3Options();
+      }, 2000);
+    }
+  }
+
+  function buildStep3Options() {
+    const opts = [
+      { text: 'BA BA BA', isMcgurk: false, hint: false },
+      { text: 'DA DA DA', isMcgurk: true,  hint: false },
+      { text: 'GA GA GA', isMcgurk: false, hint: false },
+      { text: 'FA FA FA', isMcgurk: false, hint: false },
+    ];
+    const grid = document.getElementById('step3-options');
+    grid.innerHTML = '';
+    opts.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = opt.text;
+      btn.onclick = () => {
+        document.querySelectorAll('#step3-options .answer-btn').forEach(b => b.disabled = true);
+        const fb = document.getElementById('step3-feedback');
+        if (opt.isMcgurk) {
+          btn.classList.add('mcgurk');
+          fb.innerHTML = `<div class="alert" style="background:#fff3e0;border:1px solid #ffcc80;color:#e65100;">
+            <strong>You experienced the McGurk Effect!</strong> The audio said "BA" and the mouth showed "GA" — but your brain fused them into "DA". This blended percept doesn't exist in either channel alone.
+          </div>`;
+        } else if (opt.text === 'BA BA BA') {
+          btn.classList.add('wrong');
+          fb.innerHTML = `<div class="alert alert-info">Interesting — you perceived the pure audio signal. Some people can resist the visual override, especially if they consciously focus on audio. Most people, however, perceive "DA". The expected McGurk percept is "DA DA DA".</div>
+          <p style="margin-top:8px;font-size:.9rem;color:var(--muted);">Either way, the phenomenon is real — try again while watching the mouth closely.</p>`;
+          document.querySelectorAll('#step3-options .answer-btn')[1].classList.add('mcgurk');
+        } else if (opt.text === 'GA GA GA') {
+          btn.classList.add('wrong');
+          fb.innerHTML = `<div class="alert alert-info">You perceived the visual signal. The expected McGurk percept is "DA" — a blend of audio "BA" and visual "GA". Try again while both watching and listening.</div>`;
+          document.querySelectorAll('#step3-options .answer-btn')[1].classList.add('mcgurk');
+        } else {
+          btn.classList.add('wrong');
+          fb.innerHTML = `<div class="alert alert-info">The classic McGurk percept is "DA" — a blend of audio BA and visual GA. Try playing the combined version again.</div>`;
+          document.querySelectorAll('#step3-options .answer-btn')[1].classList.add('mcgurk');
+        }
+        document.getElementById('step3-next').style.display = 'inline-block';
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  // ── Step 4 ──
+  function buildStep4Options() {
+    const opts = [
+      { text: 'BA BA BA', correct: true },
+      { text: 'DA DA DA', correct: false },
+      { text: 'GA GA GA', correct: false },
+      { text: 'FA FA FA', correct: false },
+    ];
+    buildOptions('step4-options', opts, (isCorrect, btn) => {
+      const fb = document.getElementById('step4-feedback');
+      if (isCorrect) {
+        btn.classList.add('correct');
+        fb.innerHTML = '<div class="alert alert-success">Correct! Without the visual "GA" mouth movement, you hear the true audio signal: "BA BA BA". The McGurk illusion only works when audio and visual are combined.</div>';
+      } else {
+        btn.classList.add('wrong');
+        fb.innerHTML = '<div class="alert alert-info">The audio is still "BA BA BA" — without the visual GA, most people correctly identify it. The visual was creating the illusion.</div>';
+        document.querySelectorAll('#step4-options .answer-btn')[0].classList.add('hint');
+      }
+      document.getElementById('step4-next').style.display = 'inline-block';
+    });
+  }
+
+  // ── Generic option builder ──
+  function buildOptions(containerId, opts, onAnswer) {
+    const grid = document.getElementById(containerId);
+    grid.innerHTML = '';
+    opts.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = opt.text;
+      btn.onclick = () => {
+        document.querySelectorAll('#' + containerId + ' .answer-btn').forEach(b => b.disabled = true);
+        onAnswer(opt.correct, btn);
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  // ── Summary & Concept ──
+  function showMcGurkSummary() {
+    // Mark step 4 done
+    document.getElementById('sc-4').classList.remove('active');
+    document.getElementById('sc-4').classList.add('done');
+    document.getElementById('sl-4').classList.remove('active');
+    showPhase('step-1'); // hide all phases
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById('mcgurk-summary').style.display = 'block';
+    document.getElementById('mcgurk-summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function showConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('conceptBtn').style.display = 'none';
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function restartAll() {
+    currentStep = 1;
+    // Reset step indicators
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById('sc-' + i).className = 'step-circle' + (i === 1 ? ' active' : '');
+      document.getElementById('sl-' + i).className = 'step-label' + (i === 1 ? ' active' : '');
+    }
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById('conn-' + i).className = 'step-connector';
+    }
+    document.getElementById('mcgurk-summary').style.display = 'none';
+
+    // Reset questions
+    ['step1-question','step2-question','step3-question','step4-question'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    ['step1-next','step2-next','step3-next','step4-next'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    ['audio-label-1'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    document.getElementById('combined-audio-status').textContent = 'Audio (says "BA"): not playing yet';
+
+    // Re-enable play buttons
+    ['play-btn-1','play-btn-4','combined-play-btn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.disabled = false;
+        if (id === 'play-btn-1') el.innerHTML = '<span>&#9654;</span> Play Audio: "BA BA BA"';
+        if (id === 'play-btn-4') el.innerHTML = '<span>&#9654;</span> Play Audio Again (eyes closed)';
+        if (id === 'combined-play-btn') el.innerHTML = '<span>&#9654;</span> Play Combined (Audio: BA + Visual: GA)';
+      }
+    });
+
+    document.getElementById('concept-reveal').classList.remove('show');
+    document.getElementById('conceptBtn').style.display = 'inline-block';
+
+    showPhase('step-1');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

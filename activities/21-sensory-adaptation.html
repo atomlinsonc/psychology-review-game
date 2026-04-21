@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sensory Adaptation — Four-Station Lab</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    /* Station nav */
+    .station-nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .station-tab {
+      flex: 1;
+      min-width: 100px;
+      padding: 10px 8px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-bg);
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .station-tab:hover { border-color: var(--primary); color: var(--primary); }
+    .station-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .station-tab.completed::after {
+      content: '✓';
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: var(--success);
+      color: #fff;
+      font-size: .7rem;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 18px;
+    }
+    .station-tab .tab-num {
+      display: block;
+      font-size: .7rem;
+      font-weight: 600;
+      opacity: .75;
+      margin-bottom: 2px;
+    }
+
+    /* Stations */
+    .station { display: none; }
+    .station.active { display: block; }
+
+    .station-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .s1-header { background: linear-gradient(135deg, #fff3e0, #ffe0b2); border: 2px solid #ff9800; }
+    .s2-header { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border: 2px solid #4caf50; }
+    .s3-header { background: linear-gradient(135deg, #fce4ec, #f8bbd0); border: 2px solid #e91e63; }
+    .s4-header { background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: 2px solid #2196f3; }
+    .station-icon { font-size: 2.4rem; }
+    .station-title { font-size: 1.1rem; font-weight: 700; color: var(--primary); }
+    .station-subtitle { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+
+    /* Pressure gauge */
+    .gauge-wrap {
+      text-align: center;
+      margin: 20px 0;
+    }
+    .gauge-svg { max-width: 200px; }
+    .gauge-needle {
+      transform-origin: 100px 130px;
+      transition: transform 1.5s ease;
+    }
+
+    /* Countdown timer */
+    .countdown-display {
+      font-size: 4rem;
+      font-weight: 900;
+      color: var(--accent);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      min-height: 80px;
+      line-height: 1;
+    }
+    .countdown-label {
+      text-align: center;
+      font-size: .9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* Radio options */
+    .radio-options { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+    .radio-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .95rem;
+      font-weight: 500;
+      transition: all 0.18s;
+    }
+    .radio-opt:hover { border-color: var(--primary); background: #eef2ff; }
+    .radio-opt input[type="radio"] { accent-color: var(--primary); width: 16px; height: 16px; }
+    .radio-opt.selected { border-color: var(--primary); background: #eef2ff; }
+    .radio-opt.correct { border-color: var(--success); background: #eafaf1; color: #155724; }
+    .radio-opt.wrong   { border-color: var(--accent); background: #fff0f0; color: #721c24; }
+
+    /* Afterimage box */
+    .afterimage-box {
+      width: 100%;
+      max-width: 380px;
+      height: 180px;
+      margin: 0 auto 16px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--border);
+      transition: background 0.4s;
+      position: relative;
+      overflow: hidden;
+    }
+    .afterimage-center-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #111;
+      position: absolute;
+    }
+    .stare-timer-ring {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255,255,255,0.8);
+      padding: 3px 8px;
+      border-radius: 20px;
+    }
+
+    /* Smell adaptation timer simulation */
+    .smell-timeline {
+      position: relative;
+      height: 60px;
+      background: var(--light-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 16px 0;
+    }
+    .smell-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f8bbd0, #e91e63);
+      border-radius: 10px;
+      transition: width 0.5s linear;
+      width: 0%;
+    }
+    .smell-label-track {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+    }
+    .smell-label-track span { font-size: .8rem; font-weight: 700; color: #333; }
+
+    /* Temperature bowls */
+    .bowls-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .bowl-card {
+      width: 140px;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      border: 3px solid transparent;
+    }
+    .bowl-hot  { background: #fff3e0; border-color: #ff9800; }
+    .bowl-warm { background: #e3f2fd; border-color: #2196f3; }
+    .bowl-cold { background: #e0f7fa; border-color: #00bcd4; }
+    .bowl-icon { font-size: 2.8rem; margin-bottom: 6px; }
+    .bowl-label { font-size: .85rem; font-weight: 700; }
+    .bowl-temp  { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+
+    .temp-slider-section { margin: 16px 0; }
+    .temp-slider-section label { font-weight: 600; font-size: .9rem; color: var(--primary); display: block; margin-bottom: 8px; }
+    .temp-slider-row { display: flex; align-items: center; gap: 12px; }
+    .temp-slider-row input[type="range"] { flex: 1; accent-color: #e84545; }
+    .temp-val { font-size: 1.2rem; font-weight: 800; color: var(--accent); min-width: 40px; text-align: center; }
+
+    /* Progress tracking */
+    .all-done-banner {
+      background: linear-gradient(135deg, #eafaf1, #d4edda);
+      border: 2px solid var(--success);
+      border-radius: 12px;
+      padding: 20px 24px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .all-done-banner h2 { color: #155724; margin-bottom: 8px; }
+    .all-done-banner p  { color: #155724; margin: 0; }
+
+    .timeline-steps {
+      margin: 14px 0;
+    }
+    .timeline-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .step-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-text { font-size: .92rem; color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 21 of 31</div>
+  <h1>Sensory Adaptation — Four-Station Lab</h1>
+  <div class="category">Sensation &amp; Perception Labs</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>Instructions:</strong> Work through all four stations. Each demonstrates sensory adaptation in a different sense. Complete each station's activity, then unlock the concept reveal at the end.</p>
+  </div>
+
+  <!-- Station navigation tabs -->
+  <div class="station-nav">
+    <button class="station-tab active" id="tab-1" onclick="switchStation(1)"><span class="tab-num">Station 1</span>Touch</button>
+    <button class="station-tab" id="tab-2" onclick="switchStation(2)"><span class="tab-num">Station 2</span>Vision</button>
+    <button class="station-tab" id="tab-3" onclick="switchStation(3)"><span class="tab-num">Station 3</span>Smell</button>
+    <button class="station-tab" id="tab-4" onclick="switchStation(4)"><span class="tab-num">Station 4</span>Temperature</button>
+  </div>
+
+  <!-- ═══ STATION 1: Touch ═══ -->
+  <div class="station active" id="station-1">
+    <div class="station-header s1-header">
+      <div class="station-icon">✋</div>
+      <div>
+        <div class="station-title">Station 1 — Touch Adaptation</div>
+        <div class="station-subtitle">Pressure receptors and constant stimulation</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>The Experiment</h2>
+      <p>Imagine placing a coin flat on your wrist. At first you feel clear pressure. Over time, the sensation fades as your touch receptors adapt to the constant stimulus.</p>
+
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#27ae60"/>
+              <stop offset="50%" style="stop-color:#f39c12"/>
+              <stop offset="100%" style="stop-color:#e84545"/>
+            </linearGradient>
+          </defs>
+          <!-- Arc track -->
+          <path d="M 20 130 A 80 80 0 0 1 180 130" fill="none" stroke="#ddd" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 20 130 A 80 80 0 0 1 180 130" fill="none" stroke="url(#gaugeGrad)" stroke-width="18" stroke-linecap="round" opacity="0.35"/>
+          <!-- Needle -->
+          <g class="gauge-needle" id="gauge-needle" style="transform: rotate(90deg);">
+            <line x1="100" y1="130" x2="100" y2="60" stroke="#2c3e6b" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="100" cy="130" r="8" fill="#2c3e6b"/>
+          </g>
+          <!-- Labels -->
+          <text x="14" y="148" font-size="11" fill="#27ae60" font-family="sans-serif" font-weight="bold">Low</text>
+          <text x="156" y="148" font-size="11" fill="#e84545" font-family="sans-serif" font-weight="bold">High</text>
+          <text x="100" y="118" text-anchor="middle" font-size="13" fill="var(--primary)" font-family="sans-serif" font-weight="800" id="gauge-label-text">HIGH</text>
+        </svg>
+      </div>
+      <div class="countdown-label">Time elapsed since placing coin:</div>
+      <div class="countdown-display" id="touch-timer">0s</div>
+
+      <div style="text-align:center;margin:16px 0;">
+        <button class="btn btn-accent btn-lg" id="touch-start-btn" onclick="startTouchExperiment()">Place Coin — Start Timer</button>
+        <button class="btn btn-outline" id="touch-reset-btn" style="display:none;margin-left:10px;" onclick="resetTouch()">Reset</button>
+      </div>
+
+      <div id="touch-questions" style="display:none;">
+        <div class="divider"></div>
+        <h3>Rate Your Sensation</h3>
+        <p style="color:var(--muted);font-size:.9rem;">Answer honestly as the timer runs. Check in at 5s, 15s, and 30s.</p>
+        <div id="touch-checkins"></div>
+      </div>
+
+      <div id="touch-reveal" style="display:none;">
+        <div class="divider"></div>
+        <div class="alert alert-success">
+          <strong>Adaptation confirmed:</strong> Touch receptors (especially Meissner's corpuscles and Merkel's discs) respond most strongly to CHANGES in pressure. Constant, unchanging pressure causes their firing rate to drop — the sensation fades. This is why you stop feeling your clothes on your skin throughout the day.
+        </div>
+        <button class="btn btn-primary" onclick="completeStation(1); switchStation(2);" style="margin-top:10px;">Next: Station 2 — Vision →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ STATION 2: Vision (Afterimage) ═══ -->
+  <div class="station" id="station-2">
+    <div class="station-header s2-header">
+      <div class="station-icon">👁️</div>
+      <div>
+        <div class="station-title">Station 2 — Visual Adaptation</div>
+        <div class="station-subtitle">Afterimages and opponent-process theory</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>The Afterimage Experiment</h2>
+      <div id="afterimage-phase-intro">
+        <p>Stare at the <strong>center dot</strong> of the green rectangle for 20 seconds without looking away. Try not to blink. When the timer ends, the box will turn white — look at what appears.</p>
+        <div class="afterimage-box" style="background:#2ecc71;" id="afterimage-box">
+          <div class="afterimage-center-dot" style="background:#111;"></div>
+          <div class="stare-timer-ring" id="stare-timer" style="display:none;"></div>
+        </div>
+        <div style="text-align:center;">
+          <button class="btn btn-accent btn-lg" id="stare-btn" onclick="startStaring()">Stare at Center Dot — Begin</button>
+        </div>
+      </div>
+
+      <div id="afterimage-question" style="display:none;">
+        <p style="font-weight:600;margin-bottom:12px;">What do you see on the white background?</p>
+        <div class="radio-options" id="afterimage-options"></div>
+        <div id="afterimage-feedback" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="afterimage-reveal" style="display:none;">
+        <div class="divider"></div>
+        <div class="alert alert-success">
+          <strong>Opponent-Process Theory:</strong> Your green-sensitive cones adapted and "tired out" from constant stimulation. When shifted to white light (which stimulates all channels equally), the green channel responds weakly — its opponent color, RED/PINK, dominates. This is why the afterimage is the complementary color of the original stimulus.
+        </div>
+        <div style="margin:14px 0;">
+          <strong style="color:var(--primary);">Complementary Color Pairs:</strong>
+          <p style="font-size:.9rem;color:var(--muted);margin-top:6px;">Green → Red/Pink &nbsp;|&nbsp; Blue → Yellow &nbsp;|&nbsp; Red → Cyan &nbsp;|&nbsp; Yellow → Blue/Purple</p>
+        </div>
+        <button class="btn btn-primary" onclick="completeStation(2); switchStation(3);" style="margin-top:4px;">Next: Station 3 — Smell →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ STATION 3: Smell ═══ -->
+  <div class="station" id="station-3">
+    <div class="station-header s3-header">
+      <div class="station-icon">🌹</div>
+      <div>
+        <div class="station-title">Station 3 — Smell Adaptation</div>
+        <div class="station-subtitle">Olfactory receptor fatigue over time</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>The Scenario</h2>
+      <div class="instructions" style="margin-bottom:16px;">
+        <p>You enter a room that smells <strong>strongly of cinnamon</strong>. You stay in the room for several minutes. Then a friend walks in and exclaims: <em>"WOW, it really smells like cinnamon in here!"</em> — but you barely notice it anymore.</p>
+      </div>
+
+      <h3>Simulated Smell Strength Over Time</h3>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:8px;">Watch how perceived smell intensity changes as olfactory receptors adapt:</p>
+
+      <div class="smell-timeline">
+        <div class="smell-fill" id="smell-fill"></div>
+        <div class="smell-label-track">
+          <span>Enter room →</span>
+          <span id="smell-time-label">0:00</span>
+          <span>← 5 min</span>
+        </div>
+      </div>
+      <div id="smell-intensity-display" style="text-align:center;font-size:1.1rem;font-weight:700;color:var(--primary);margin-bottom:8px;">Press Start to begin simulation</div>
+
+      <div style="text-align:center;margin:12px 0;">
+        <button class="btn btn-accent" id="smell-start-btn" onclick="startSmellSim()">Start Simulation</button>
+        <button class="btn btn-outline" id="smell-reset-btn" style="display:none;margin-left:8px;" onclick="resetSmell()">Reset</button>
+      </div>
+
+      <div id="smell-quiz" style="display:none;">
+        <div class="divider"></div>
+        <h3>Quiz Question</h3>
+        <p style="margin-bottom:12px;"><strong>Why can your friend smell the cinnamon strongly, but you can't anymore?</strong></p>
+        <div class="radio-options" id="smell-options"></div>
+        <div id="smell-feedback" style="margin-top:12px;"></div>
+      </div>
+
+      <div id="smell-reveal" style="display:none;">
+        <div class="divider"></div>
+        <div class="alert alert-success">
+          <strong>Olfactory Adaptation:</strong> Your smell receptors adapted to the constant cinnamon molecules. Your friend's receptors are fresh — they fire strongly when they first detect the scent. Smell adaptation is actually among the fastest sensory adaptations (1–2 minutes for most odors). This is why perfume wearers often can't smell their own fragrance.
+        </div>
+        <button class="btn btn-primary" onclick="completeStation(3); switchStation(4);" style="margin-top:10px;">Next: Station 4 — Temperature →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ STATION 4: Temperature ═══ -->
+  <div class="station" id="station-4">
+    <div class="station-header s4-header">
+      <div class="station-icon">🌡️</div>
+      <div>
+        <div class="station-title">Station 4 — Temperature Adaptation</div>
+        <div class="station-subtitle">The classic three-bowl experiment</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Three-Bowl Experiment</h2>
+      <p style="color:var(--muted);margin-bottom:16px;">This classic demonstration shows how temperature perception is relative, not absolute.</p>
+
+      <div class="bowls-row">
+        <div class="bowl-card bowl-hot">
+          <div class="bowl-icon">♨️</div>
+          <div class="bowl-label">Hot Water</div>
+          <div class="bowl-temp">~40°C / 104°F</div>
+          <div style="margin-top:8px;font-size:.82rem;color:#e65100;">Right hand soaks here<br>for 60 seconds</div>
+        </div>
+        <div class="bowl-card bowl-warm">
+          <div class="bowl-icon">💧</div>
+          <div class="bowl-label">Lukewarm</div>
+          <div class="bowl-temp">~25°C / 77°F</div>
+          <div style="margin-top:8px;font-size:.82rem;color:#1565c0;">Both hands move here<br>at the end</div>
+        </div>
+        <div class="bowl-card bowl-cold">
+          <div class="bowl-icon">❄️</div>
+          <div class="bowl-label">Cold Water</div>
+          <div class="bowl-temp">~10°C / 50°F</div>
+          <div style="margin-top:8px;font-size:.82rem;color:#006064;">Left hand soaks here<br>for 60 seconds</div>
+        </div>
+      </div>
+
+      <div id="temp-phase-1">
+        <h3>Step 1 — Adaptation Phase (60 seconds)</h3>
+        <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;">Your right hand is in the hot bowl. Your left hand is in the cold bowl. Watch the skin temperature adapt.</p>
+
+        <div class="temp-slider-section">
+          <label>Right Hand Skin Temperature (adapting to hot bowl):</label>
+          <div class="temp-slider-row">
+            <span style="font-size:.85rem;color:var(--muted);">Cool</span>
+            <input type="range" min="0" max="100" value="20" id="right-hand-slider" oninput="updateRightHand(this.value)" />
+            <span style="font-size:.85rem;color:var(--muted);">Hot</span>
+            <span class="temp-val" id="right-hand-val">Low</span>
+          </div>
+        </div>
+        <div class="temp-slider-section">
+          <label>Left Hand Skin Temperature (adapting to cold bowl):</label>
+          <div class="temp-slider-row">
+            <span style="font-size:.85rem;color:var(--muted);">Cool</span>
+            <input type="range" min="0" max="100" value="80" id="left-hand-slider" oninput="updateLeftHand(this.value)" />
+            <span style="font-size:.85rem;color:var(--muted);">Hot</span>
+            <span class="temp-val" id="left-hand-val">High</span>
+          </div>
+        </div>
+        <p style="font-size:.85rem;color:var(--muted);">Move both sliders to the center (around 50) to simulate your hands fully adapting to their bowls. Then click Continue.</p>
+        <button class="btn btn-accent" id="temp-continue-btn" onclick="tempPhase2()" style="margin-top:12px;">Both Hands Adapted — Continue →</button>
+      </div>
+
+      <div id="temp-phase-2" style="display:none;">
+        <div class="divider"></div>
+        <h3>Step 2 — Transfer to Lukewarm Bowl</h3>
+        <p>Both hands are moved to the <strong>same lukewarm bowl</strong> at exactly 25°C. Answer the following:</p>
+
+        <div style="margin:16px 0;">
+          <p style="font-weight:600;margin-bottom:8px;">Your <strong>right hand</strong> (was in hot water) now feels the lukewarm water as:</p>
+          <div class="radio-options" id="right-hand-options"></div>
+        </div>
+
+        <div id="right-hand-feedback" style="margin-bottom:16px;"></div>
+
+        <div id="left-hand-q" style="display:none;">
+          <p style="font-weight:600;margin-bottom:8px;">Your <strong>left hand</strong> (was in cold water) now feels the lukewarm water as:</p>
+          <div class="radio-options" id="left-hand-options"></div>
+          <div id="left-hand-feedback" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <div id="temp-reveal" style="display:none;">
+        <div class="divider"></div>
+        <div class="alert alert-success">
+          <strong>Temperature is Relative!</strong> Both hands are in identical 25°C water, yet they feel different temperatures. Your right hand (adapted to hot) perceives 25°C as COLD — it's cooler than what it adapted to. Your left hand (adapted to cold) perceives 25°C as HOT. Same physical temperature, opposite perceptions. This proves perception is calibrated to recent experience, not absolute values.
+        </div>
+        <button class="btn btn-primary" onclick="completeStation(4); showAllDone();" style="margin-top:10px;">Complete Lab — See Summary →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- All done section -->
+  <div id="all-done-section" style="display:none;">
+    <div class="all-done-banner">
+      <h2>All Four Stations Complete!</h2>
+      <p>You've experienced sensory adaptation in touch, vision, smell, and temperature.</p>
+    </div>
+
+    <div class="card">
+      <h2>What All Four Stations Have in Common</h2>
+      <div class="timeline-steps">
+        <div class="timeline-step">
+          <div class="step-dot">1</div>
+          <div class="step-text"><strong>Touch:</strong> Pressure receptors stop firing at the same rate when pressure is constant — you stop feeling the coin.</div>
+        </div>
+        <div class="timeline-step">
+          <div class="step-dot">2</div>
+          <div class="step-text"><strong>Vision:</strong> Green cones adapt and fatigue — the opponent color (red) dominates when you shift to white light.</div>
+        </div>
+        <div class="timeline-step">
+          <div class="step-dot">3</div>
+          <div class="step-text"><strong>Smell:</strong> Olfactory receptors adapt within 1–2 minutes — you stop noticing an odor that newcomers detect immediately.</div>
+        </div>
+        <div class="timeline-step">
+          <div class="step-dot">4</div>
+          <div class="step-text"><strong>Temperature:</strong> Thermoreceptors calibrate to ambient temperature — the same water feels hot or cold depending on what your hand adapted to.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-lg" onclick="showConcept()" id="conceptBtn" style="margin-bottom:20px;">Reveal Concept</button>
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>Concept Revealed: Sensory Adaptation</h3>
+      <p><strong>Sensory Adaptation</strong> — Each station demonstrated the same fundamental principle: sensory receptors respond to CHANGES in stimulation, not constant stimulation. When a stimulus doesn't change, receptors reduce their firing rate — we stop noticing it. This is adaptive: if everything constantly competed for attention, we couldn't focus on new, important signals. The temperature illusion shows that our perception is relative — always calibrated to what we've recently experienced.</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="20-taste-smell.html" class="btn btn-outline">← Prev: Taste &amp; Smell</a>
+    <a href="22-mcgurk.html" class="btn btn-primary">Next: McGurk Effect →</a>
+  </div>
+
+</div>
+
+<script>
+  const stationCompleted = [false, false, false, false];
+
+  function switchStation(n) {
+    document.querySelectorAll('.station').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.station-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('station-' + n).classList.add('active');
+    document.getElementById('tab-' + n).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function completeStation(n) {
+    stationCompleted[n - 1] = true;
+    document.getElementById('tab-' + n).classList.add('completed');
+  }
+
+  // ──── STATION 1: Touch ────
+  let touchInterval = null;
+  let touchSeconds = 0;
+  const CHECK_TIMES = [5, 15, 30];
+  let checkinsShown = 0;
+  let touchResponses = [];
+
+  function startTouchExperiment() {
+    document.getElementById('touch-start-btn').style.display = 'none';
+    document.getElementById('touch-reset-btn').style.display = 'inline-block';
+    document.getElementById('touch-questions').style.display = 'block';
+    document.getElementById('touch-checkins').innerHTML = '';
+    checkinsShown = 0;
+    touchResponses = [];
+    touchSeconds = 0;
+
+    touchInterval = setInterval(() => {
+      touchSeconds++;
+      document.getElementById('touch-timer').textContent = touchSeconds + 's';
+
+      // Animate needle: starts high (right), decreases over 30s
+      const pct = Math.max(0, 1 - (touchSeconds / 35));
+      const angle = -90 + pct * 180; // -90 to +90 degrees
+      document.getElementById('gauge-needle').style.transform = `rotate(${angle}deg)`;
+
+      const labels = ['HIGH', 'HIGH', 'MEDIUM', 'MEDIUM', 'LOW', 'FADING'];
+      const lIdx = Math.min(Math.floor(touchSeconds / 6), labels.length - 1);
+      document.getElementById('gauge-label-text').textContent = labels[lIdx];
+
+      // Show check-ins
+      if (checkinsShown < CHECK_TIMES.length && touchSeconds >= CHECK_TIMES[checkinsShown]) {
+        addCheckin(CHECK_TIMES[checkinsShown], checkinsShown);
+        checkinsShown++;
+      }
+
+      if (touchSeconds >= 32) {
+        clearInterval(touchInterval);
+        document.getElementById('touch-reveal').style.display = 'block';
+        document.getElementById('touch-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 1000);
+  }
+
+  function addCheckin(seconds, idx) {
+    const container = document.getElementById('touch-checkins');
+    const div = document.createElement('div');
+    div.style.marginBottom = '14px';
+    div.innerHTML = `
+      <p style="font-weight:700;font-size:.92rem;color:var(--primary);margin-bottom:6px;">At ${seconds} seconds — Can you still feel the pressure?</p>
+      <div class="radio-options" id="checkin-opts-${idx}">
+        ${['Yes, clearly', 'Somewhat', 'Barely', 'Not at all'].map((opt, i) =>
+          `<label class="radio-opt"><input type="radio" name="checkin-${idx}" value="${i}" onchange="recordCheckin(${idx}, ${i})"><span>${opt}</span></label>`
+        ).join('')}
+      </div>`;
+    container.appendChild(div);
+  }
+
+  function recordCheckin(idx, val) {
+    touchResponses[idx] = val;
+  }
+
+  function resetTouch() {
+    clearInterval(touchInterval);
+    touchSeconds = 0;
+    document.getElementById('touch-timer').textContent = '0s';
+    document.getElementById('touch-start-btn').style.display = 'inline-block';
+    document.getElementById('touch-reset-btn').style.display = 'none';
+    document.getElementById('touch-questions').style.display = 'none';
+    document.getElementById('touch-reveal').style.display = 'none';
+    document.getElementById('touch-checkins').innerHTML = '';
+    document.getElementById('gauge-needle').style.transform = 'rotate(90deg)';
+    document.getElementById('gauge-label-text').textContent = 'HIGH';
+    checkinsShown = 0;
+    touchResponses = [];
+  }
+
+  // ──── STATION 2: Afterimage ────
+  let stareInterval = null;
+  let stareSeconds = 0;
+
+  function startStaring() {
+    document.getElementById('stare-btn').disabled = true;
+    document.getElementById('stare-btn').textContent = 'Staring... do not look away!';
+    document.getElementById('stare-timer').style.display = 'block';
+    stareSeconds = 20;
+
+    stareInterval = setInterval(() => {
+      stareSeconds--;
+      document.getElementById('stare-timer').textContent = stareSeconds + 's';
+      if (stareSeconds <= 0) {
+        clearInterval(stareInterval);
+        // Switch to white
+        document.getElementById('afterimage-box').style.background = '#ffffff';
+        document.getElementById('afterimage-box').querySelector('.afterimage-center-dot').style.background = '#999';
+        document.getElementById('stare-timer').style.display = 'none';
+        document.getElementById('stare-btn').style.display = 'none';
+        setTimeout(showAfterimagQuestion, 800);
+      }
+    }, 1000);
+  }
+
+  function showAfterimagQuestion() {
+    document.getElementById('afterimage-question').style.display = 'block';
+    const opts = [
+      { text: 'A red/pink shape', correct: true },
+      { text: 'Nothing — blank white', correct: false },
+      { text: 'The same green shape', correct: false },
+      { text: 'A blue shape', correct: false },
+    ];
+    const grid = document.getElementById('afterimage-options');
+    grid.innerHTML = '';
+    opts.forEach((opt, i) => {
+      const label = document.createElement('label');
+      label.className = 'radio-opt';
+      label.innerHTML = `<input type="radio" name="afterimage" value="${i}" onchange="handleAfterimagAnswer(${opt.correct})"><span>${opt.text}</span>`;
+      grid.appendChild(label);
+    });
+  }
+
+  function handleAfterimagAnswer(isCorrect) {
+    document.querySelectorAll('#afterimage-options input').forEach(i => i.disabled = true);
+    const fb = document.getElementById('afterimage-feedback');
+    if (isCorrect) {
+      fb.innerHTML = '<div class="alert alert-success">Correct! The green cones adapted, leaving the opponent red channel dominant on the white background.</div>';
+    } else {
+      fb.innerHTML = '<div class="alert alert-warning">Most people see a red or pink shape. The green-sensing cones adapted and fatigued, so when you shifted to white light, the opponent red channel dominated.</div>';
+    }
+    document.getElementById('afterimage-reveal').style.display = 'block';
+  }
+
+  // ──── STATION 3: Smell ────
+  let smellInterval = null;
+  let smellElapsed = 0;
+  const SMELL_TOTAL = 12; // 12 "steps" representing 5 minutes compressed
+
+  function startSmellSim() {
+    document.getElementById('smell-start-btn').style.display = 'none';
+    document.getElementById('smell-reset-btn').style.display = 'inline-block';
+    smellElapsed = 0;
+
+    // Start full
+    document.getElementById('smell-fill').style.width = '100%';
+    document.getElementById('smell-intensity-display').textContent = 'VERY STRONG (just entered)';
+
+    smellInterval = setInterval(() => {
+      smellElapsed++;
+      const pct = Math.max(0, 100 - (smellElapsed / SMELL_TOTAL) * 100);
+      document.getElementById('smell-fill').style.width = pct + '%';
+
+      const mins = Math.floor((smellElapsed / SMELL_TOTAL) * 5);
+      const secs = Math.round(((smellElapsed / SMELL_TOTAL) * 5 - mins) * 60);
+      document.getElementById('smell-time-label').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+      const labels = ['VERY STRONG', 'STRONG', 'STRONG', 'MODERATE', 'MODERATE', 'FAINT', 'FAINT', 'BARELY NOTICEABLE', 'BARELY NOTICEABLE', 'BARELY NOTICEABLE', 'BARELY THERE', 'ADAPTED — barely detectable'];
+      document.getElementById('smell-intensity-display').textContent = labels[Math.min(smellElapsed - 1, labels.length - 1)];
+
+      if (smellElapsed >= SMELL_TOTAL) {
+        clearInterval(smellInterval);
+        document.getElementById('smell-quiz').style.display = 'block';
+        showSmellQuiz();
+      }
+    }, 800);
+  }
+
+  function showSmellQuiz() {
+    const opts = [
+      { text: "The room's ventilation removed the scent molecules", correct: false },
+      { text: "Your olfactory receptors adapted to the constant scent and reduced their firing rate", correct: true },
+      { text: "You have a better sense of smell than your friend", correct: false },
+      { text: "The cinnamon molecules bonded permanently to your receptors", correct: false },
+    ];
+    const grid = document.getElementById('smell-options');
+    grid.innerHTML = '';
+    opts.forEach((opt, i) => {
+      const label = document.createElement('label');
+      label.className = 'radio-opt';
+      label.innerHTML = `<input type="radio" name="smell-q" value="${i}" onchange="handleSmellAnswer(${opt.correct}, this)"><span>${opt.text}</span>`;
+      grid.appendChild(label);
+    });
+  }
+
+  function handleSmellAnswer(isCorrect, input) {
+    document.querySelectorAll('#smell-options input').forEach(i => i.disabled = true);
+    const fb = document.getElementById('smell-feedback');
+    if (isCorrect) {
+      input.closest('.radio-opt').classList.add('correct');
+      fb.innerHTML = '<div class="alert alert-success">Correct! Sensory adaptation — the olfactory receptors reduced firing after prolonged constant stimulation.</div>';
+    } else {
+      input.closest('.radio-opt').classList.add('wrong');
+      document.querySelectorAll('#smell-options label')[1].classList.add('correct');
+      fb.innerHTML = '<div class="alert alert-danger">Not quite. The correct answer is: olfactory receptors adapted and reduced their firing rate to the constant scent signal.</div>';
+    }
+    document.getElementById('smell-reveal').style.display = 'block';
+  }
+
+  function resetSmell() {
+    clearInterval(smellInterval);
+    smellElapsed = 0;
+    document.getElementById('smell-fill').style.width = '0%';
+    document.getElementById('smell-time-label').textContent = '0:00';
+    document.getElementById('smell-intensity-display').textContent = 'Press Start to begin simulation';
+    document.getElementById('smell-start-btn').style.display = 'inline-block';
+    document.getElementById('smell-reset-btn').style.display = 'none';
+    document.getElementById('smell-quiz').style.display = 'none';
+    document.getElementById('smell-reveal').style.display = 'none';
+  }
+
+  // ──── STATION 4: Temperature ────
+  function updateRightHand(val) {
+    const labels = ['Very Cool', 'Cool', 'Neutral', 'Warm', 'Hot'];
+    document.getElementById('right-hand-val').textContent = labels[Math.floor(val / 25)];
+  }
+  function updateLeftHand(val) {
+    const labels = ['Very Cool', 'Cool', 'Neutral', 'Warm', 'Hot'];
+    document.getElementById('left-hand-val').textContent = labels[Math.floor(val / 25)];
+  }
+
+  function tempPhase2() {
+    document.getElementById('temp-phase-1').style.display = 'none';
+    document.getElementById('temp-phase-2').style.display = 'block';
+
+    const rightOpts = [
+      { text: 'Hot (warmer than expected)', correct: false },
+      { text: 'Cold (cooler than what it adapted to)', correct: true },
+      { text: 'Exactly neutral', correct: false },
+      { text: 'Painfully cold', correct: false },
+    ];
+    const rightGrid = document.getElementById('right-hand-options');
+    rightGrid.innerHTML = '';
+    rightOpts.forEach((opt, i) => {
+      const label = document.createElement('label');
+      label.className = 'radio-opt';
+      label.innerHTML = `<input type="radio" name="right-temp" value="${i}" onchange="handleRightTemp(${opt.correct}, this)"><span>${opt.text}</span>`;
+      rightGrid.appendChild(label);
+    });
+  }
+
+  function handleRightTemp(isCorrect, input) {
+    document.querySelectorAll('#right-hand-options input').forEach(i => i.disabled = true);
+    const fb = document.getElementById('right-hand-feedback');
+    if (isCorrect) {
+      input.closest('.radio-opt').classList.add('correct');
+      fb.innerHTML = '<div class="alert alert-success">Correct! Your right hand adapted to hot water, so 25°C feels cold by comparison.</div>';
+    } else {
+      input.closest('.radio-opt').classList.add('wrong');
+      document.querySelectorAll('#right-hand-options label')[1].classList.add('correct');
+      fb.innerHTML = '<div class="alert alert-danger">The right answer is COLD — the hand adapted to hot, so lukewarm now feels cool by comparison.</div>';
+    }
+    setTimeout(() => {
+      document.getElementById('left-hand-q').style.display = 'block';
+      showLeftHandQuestion();
+    }, 600);
+  }
+
+  function showLeftHandQuestion() {
+    const leftOpts = [
+      { text: 'Cold (colder than expected)', correct: false },
+      { text: 'Hot (warmer than what it adapted to)', correct: true },
+      { text: 'Exactly neutral', correct: false },
+      { text: 'Painfully hot', correct: false },
+    ];
+    const leftGrid = document.getElementById('left-hand-options');
+    leftGrid.innerHTML = '';
+    leftOpts.forEach((opt, i) => {
+      const label = document.createElement('label');
+      label.className = 'radio-opt';
+      label.innerHTML = `<input type="radio" name="left-temp" value="${i}" onchange="handleLeftTemp(${opt.correct}, this)"><span>${opt.text}</span>`;
+      leftGrid.appendChild(label);
+    });
+  }
+
+  function handleLeftTemp(isCorrect, input) {
+    document.querySelectorAll('#left-hand-options input').forEach(i => i.disabled = true);
+    const fb = document.getElementById('left-hand-feedback');
+    if (isCorrect) {
+      input.closest('.radio-opt').classList.add('correct');
+      fb.innerHTML = '<div class="alert alert-success">Correct! The left hand adapted to cold, so the same 25°C water feels warm/hot by comparison.</div>';
+    } else {
+      input.closest('.radio-opt').classList.add('wrong');
+      document.querySelectorAll('#left-hand-options label')[1].classList.add('correct');
+      fb.innerHTML = '<div class="alert alert-danger">The right answer is HOT — the hand adapted to cold, so lukewarm now feels warm by comparison.</div>';
+    }
+    setTimeout(() => {
+      document.getElementById('temp-reveal').style.display = 'block';
+      document.getElementById('temp-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 600);
+  }
+
+  function showAllDone() {
+    document.getElementById('all-done-section').style.display = 'block';
+    document.getElementById('all-done-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function showConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('conceptBtn').style.display = 'none';
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+
+</body>
+</html>

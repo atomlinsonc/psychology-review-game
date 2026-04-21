@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explorer vs. Observer — Endowment Effect</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .role-badge {
+      display: inline-block;
+      padding: 8px 24px;
+      border-radius: 30px;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .role-explorer { background: var(--primary); color: #fff; }
+    .role-observer { background: var(--muted); color: #fff; }
+    .role-banner {
+      text-align: center;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .role-banner p { margin-top: 8px; font-size: .9rem; color: var(--muted); }
+
+    .object-card {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .object-card-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .object-card-header .obj-emoji { font-size: 1.6rem; }
+    .object-card-body { padding: 20px; }
+
+    .explorer-desc {
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--text);
+      background: #f8f9ff;
+      border-left: 4px solid var(--primary);
+      border-radius: 0 8px 8px 0;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .observer-desc {
+      font-size: .95rem;
+      color: var(--muted);
+      font-style: italic;
+      background: var(--light-bg);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    .slider-wrap { margin: 16px 0; }
+    .slider-wrap label { font-weight: 700; font-size: .95rem; display: block; margin-bottom: 8px; }
+    .price-display {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+      margin: 8px 0;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 6px;
+      cursor: pointer;
+    }
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: .8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .pdot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .pdot.done { background: var(--primary); }
+    .pdot.current { background: var(--accent); }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 16px 0;
+    }
+    .cmp-box {
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .cmp-box.your-score { background: #eef2ff; border: 2px solid var(--primary); }
+    .cmp-box.class-score { background: var(--light-bg); border: 2px solid var(--border); }
+    .cmp-box .big { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .cmp-box .lbl { font-size: .82rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+    @media (max-width: 500px) { .comparison-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 4 of 31</div>
+  <h1>Explorer vs. Observer — The Endowment Effect</h1>
+  <div class="category">Cognitive Bias Activities</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>Your Role:</strong> You will be randomly assigned as either an <strong>Explorer</strong> or an <strong>Observer</strong>.</p>
+    <p>Explorers read a rich, detailed description of each object. Observers see only a brief photo description. Both then estimate how much each item is worth in dollars.</p>
+    <p>Rate all 5 objects, then compare your averages to the rest of the class.</p>
+  </div>
+
+  <div class="role-banner" id="role-banner"></div>
+
+  <div class="progress-dots" id="progress-dots"></div>
+
+  <div id="item-area"></div>
+  <div id="summary-area" style="display:none;"></div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Concept Revealed: The Endowment Effect</h3>
+    <p><strong>The Endowment Effect</strong> — Explorers consistently valued objects higher than Observers — even though both groups were evaluating the exact same items. Simply handling, touching, or "owning" something temporarily makes us value it more. This is the endowment effect: we price our own things higher than an outside observer would.</p>
+    <p style="margin-top:10px;color:var(--muted);font-size:.88rem;">Kahneman, Knetsch, and Thaler demonstrated this by giving half of participants a mug and finding they demanded twice as much to give it up as others were willing to pay for it. The mere act of possessing something — even briefly — inflates its perceived value.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a href="03-lottery-box.html" class="btn btn-outline">← Lottery Box</a>
+    <a href="05-anchoring.html" class="btn btn-primary">Next: Anchoring →</a>
+  </div>
+
+</div>
+
+<script>
+  const objects = [
+    {
+      name: 'Coffee Mug',
+      emoji: '☕',
+      explorer: `You reach for the mug. It's heavier than you expected — solid, satisfying. Your fingers wrap around the smooth ceramic handle, which curves perfectly into your palm. The body of the mug has a subtle matte finish, cool and slightly rough under your thumb. You hold it up: it's a deep navy blue, almost midnight. Tipping it toward you, you catch a faint ghost of coffee — earthy, warm. You set it down on the desk. It doesn't wobble. It just sits there, sturdy and quiet, like it's always been yours.`,
+      observer: `📸 Photo description: A standard ceramic coffee mug, approximately 12 oz, navy blue exterior with a curved handle.`,
+      classExplorer: 14.20,
+      classObserver: 7.80
+    },
+    {
+      name: 'Old Paperback Book',
+      emoji: '📖',
+      explorer: `The book is worn, its spine cracked in three places where someone — many someones — folded it back. You press the cover flat with your palm and feel the grain of the slightly damp paper. The pages are yellowed at the edges and smell faintly of old libraries, of dust and time. You fan the pages near your face and a small gust of warm, stale air brushes your cheek. Pencil underlines loop through the first chapter. Someone cared about this once. It has weight, history, presence.`,
+      observer: `📸 Photo description: A used paperback novel, approximately 280 pages, with a worn spine and yellowed page edges.`,
+      classExplorer: 11.60,
+      classObserver: 4.30
+    },
+    {
+      name: 'Baseball',
+      emoji: '⚾',
+      explorer: `The baseball drops into your hand with a satisfying thud. It's denser than it looks. You squeeze it — the leather gives just slightly, taut and tightly stitched. You run your thumb along the raised red seams: 108 stitches, hand-waxed, each one slightly rough. The white leather is scuffed in two spots, suggesting real use. You toss it lightly — it spins in the air with natural backspin, a small piece of physics. You catch it one-handed. It smells faintly of grass and dirt and rubber. You hold it a moment longer than you need to.`,
+      observer: `📸 Photo description: A used official-size baseball, white leather with red stitching, some scuff marks.`,
+      classExplorer: 12.50,
+      classObserver: 6.10
+    },
+    {
+      name: 'Vintage Wristwatch',
+      emoji: '⌚',
+      explorer: `You turn the watch over in your hand. The case is cool and dense — stainless steel, brushed on the sides, polished on top. The crystal is glass, not plastic; you can tell because it's perfectly clear and just slightly curved. You flip it face-up: the dial is cream-colored, with small oxidized markers at each hour. The second hand sweeps, not ticks — a tiny whisper of mechanical motion. You strap it onto your wrist. It's snug. You hold your wrist up to the light and it catches perfectly. There's something about wearing it that feels deliberate. Purposeful.`,
+      observer: `📸 Photo description: A vintage-style analog wristwatch with stainless steel case, cream dial, and leather band.`,
+      classExplorer: 38.70,
+      classObserver: 19.40
+    },
+    {
+      name: 'Small Houseplant',
+      emoji: '🪴',
+      explorer: `The pot is terracotta, cool and slightly porous against your fingers. You tilt it slightly and feel the weight of the soil — moist but not wet. You run a fingertip along one of the leaves: it's waxy, smooth, alive. The plant is a little pothos, trailing two runners down the side of the pot. You hold it near the window and watch light filter through the leaves, turning them translucent green. A single small droplet clings to the underside of a leaf, catching the light. You set it on the desk. The room feels different now — quieter, somehow more settled.`,
+      observer: `📸 Photo description: A small pothos houseplant in a standard terracotta pot, approximately 6 inches tall.`,
+      classExplorer: 13.80,
+      classObserver: 6.50
+    }
+  ];
+
+  const role = Math.random() < 0.5 ? 'explorer' : 'observer';
+  const ratings = [];
+  let current = 0;
+
+  function init() {
+    const banner = document.getElementById('role-banner');
+    if (role === 'explorer') {
+      banner.innerHTML = `
+        <div class="role-badge role-explorer">Explorer</div>
+        <p>You will receive detailed sensory descriptions of each object. Read carefully and immerse yourself.</p>`;
+    } else {
+      banner.innerHTML = `
+        <div class="role-badge role-observer">Observer</div>
+        <p>You will see only a brief photo description of each object. Rate its value based on what you see.</p>`;
+    }
+    renderDots();
+    renderItem();
+  }
+
+  function renderDots() {
+    document.getElementById('progress-dots').innerHTML = objects.map((_, i) => {
+      let cls = 'pdot';
+      if (i < current) cls += ' done';
+      else if (i === current) cls += ' current';
+      return `<div class="${cls}"></div>`;
+    }).join('');
+  }
+
+  function renderItem() {
+    const obj = objects[current];
+    const desc = role === 'explorer'
+      ? `<div class="explorer-desc">${obj.explorer}</div>`
+      : `<div class="observer-desc">${obj.observer}</div>`;
+
+    document.getElementById('item-area').innerHTML = `
+      <div class="object-card">
+        <div class="object-card-header">
+          <span class="obj-emoji">${obj.emoji}</span>
+          <span>Item ${current + 1} of ${objects.length}: ${obj.name}</span>
+        </div>
+        <div class="object-card-body">
+          ${desc}
+          <div class="slider-wrap">
+            <label>How much is this item worth to you?</label>
+            <div class="price-display" id="price-display">$10</div>
+            <input type="range" id="price-slider" min="1" max="20" value="10"
+              oninput="document.getElementById('price-display').textContent = '$' + this.value" />
+            <div class="slider-labels"><span>$1</span><span>$5</span><span>$10</span><span>$15</span><span>$20</span></div>
+          </div>
+          <button class="btn btn-primary" onclick="submitRating()" style="margin-top:12px;">
+            ${current < objects.length - 1 ? 'Submit & Next Item →' : 'Submit Final Rating'}
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function submitRating() {
+    const val = parseInt(document.getElementById('price-slider').value);
+    ratings.push(val);
+    current++;
+    renderDots();
+    if (current < objects.length) {
+      renderItem();
+    } else {
+      showSummary();
+    }
+  }
+
+  function showSummary() {
+    document.getElementById('item-area').style.display = 'none';
+    document.getElementById('summary-area').style.display = 'block';
+
+    const avg = ratings.reduce((s, v) => s + v, 0) / ratings.length;
+    const classExplorerAvg = objects.reduce((s, o) => s + o.classExplorer, 0) / objects.length;
+    const classObserverAvg = objects.reduce((s, o) => s + o.classObserver, 0) / objects.length;
+    const simClassAvg = role === 'explorer' ? classExplorerAvg : classObserverAvg;
+    const otherAvg = role === 'explorer' ? classObserverAvg : classExplorerAvg;
+
+    const tableRows = objects.map((obj, i) => {
+      const classAvg = role === 'explorer' ? obj.classExplorer : obj.classObserver;
+      const otherClassAvg = role === 'explorer' ? obj.classObserver : obj.classExplorer;
+      return `<tr>
+        <td>${obj.emoji} ${obj.name}</td>
+        <td><strong>$${ratings[i]}</strong></td>
+        <td>$${classAvg.toFixed(2)}</td>
+        <td>$${otherClassAvg.toFixed(2)}</td>
+      </tr>`;
+    }).join('');
+
+    const otherRole = role === 'explorer' ? 'Observer' : 'Explorer';
+
+    document.getElementById('summary-area').innerHTML = `
+      <div class="card">
+        <h2>Your Results</h2>
+        <div class="comparison-grid">
+          <div class="cmp-box your-score">
+            <div class="big">$${avg.toFixed(2)}</div>
+            <div class="lbl">Your avg rating (${role})</div>
+          </div>
+          <div class="cmp-box class-score">
+            <div class="big">$${simClassAvg.toFixed(2)}</div>
+            <div class="lbl">Simulated class avg (${role}s)</div>
+          </div>
+        </div>
+        <div class="alert alert-info">
+          Simulated class data — <strong>${otherRole}s</strong> averaged
+          <strong>$${otherAvg.toFixed(2)}</strong> for the same items.
+          ${role === 'explorer'
+            ? `Explorers valued items <strong>$${(classExplorerAvg - classObserverAvg).toFixed(2)}</strong> higher on average.`
+            : `Explorers valued items <strong>$${(classExplorerAvg - classObserverAvg).toFixed(2)}</strong> higher on average than you did.`}
+        </div>
+        <table>
+          <thead><tr><th>Item</th><th>Your Rating</th><th>${role === 'explorer' ? 'Explorer' : 'Observer'} Avg</th><th>${otherRole} Avg</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>`;
+
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  init();
+</script>
+
+</body>
+</html>

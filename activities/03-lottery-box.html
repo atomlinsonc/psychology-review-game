@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Lottery Box Game — Action Bias</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .bid-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    .bid-input-wrap label {
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+    .bid-input-wrap input {
+      width: 100px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .ev-preview {
+      background: #f0f3ff;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 12px 0;
+      font-size: .95rem;
+    }
+    .ev-preview strong { color: var(--primary); }
+    .ev-negative { color: #721c24; font-weight: 800; }
+    .ev-positive { color: #155724; font-weight: 800; }
+    .results-table td:nth-child(1) { font-weight: 700; }
+    .your-row td { background: #eef2ff !important; font-weight: 700; }
+    .negative-ev { color: #721c24; font-weight: 700; }
+    .positive-ev { color: #155724; font-weight: 700; }
+    .running-total {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--light-bg);
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin: 12px 0;
+    }
+    .running-total .total-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+    .round-pip {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--border);
+      display: inline-block;
+      transition: background .3s;
+    }
+    .round-pip.done { background: var(--primary); }
+    .round-pip.current { background: var(--accent); }
+    .payout-box {
+      background: linear-gradient(135deg, #fff9e6, #fff3cc);
+      border: 2px solid var(--warning);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .payout-box .prize { font-size: 2rem; font-weight: 800; color: #856404; }
+    .payout-box .cost { font-size: .9rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 3 of 31</div>
+  <h1>The Lottery Box Game — Action Bias</h1>
+  <div class="category">Cognitive Bias Activities</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>The Setup:</strong> You are one of 5 teams competing in a lottery. The prize is <strong>$40</strong>. Each bid costs <strong>$10</strong>.</p>
+    <p>All bids go into a box. One bid is drawn at random — that team wins the $40. You decide how many bids to submit. The other 4 teams will bid independently.</p>
+    <p>Play 5 rounds. Try to maximize your profit. <em>Think carefully about the math before you bid!</em></p>
+  </div>
+
+  <div class="card">
+    <div style="text-align:center;margin-bottom:16px;">
+      <span id="round-pips"></span>
+    </div>
+
+    <div class="payout-box">
+      <div class="prize">$40 Prize Pool</div>
+      <div class="cost">Each bid costs $10 &nbsp;|&nbsp; 5 teams competing</div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-box"><div class="val" id="stat-round">1</div><div class="lbl">Round</div></div>
+      <div class="stat-box"><div class="val" id="stat-profit" style="color:var(--muted);">$0</div><div class="lbl">Running Profit</div></div>
+      <div class="stat-box"><div class="val" id="stat-wins">0</div><div class="lbl">Rounds Won</div></div>
+    </div>
+
+    <div id="bid-section">
+      <div class="bid-input-wrap">
+        <label for="bid-count">Your bids this round:</label>
+        <input type="number" id="bid-count" min="1" max="10" value="1" />
+        <span style="font-size:.9rem;color:var(--muted);">($10 each)</span>
+      </div>
+      <div class="ev-preview" id="ev-preview">Enter a bid count to see your expected value.</div>
+      <button class="btn btn-primary btn-lg" onclick="submitBids()" style="margin-top:8px;">Submit Bids</button>
+    </div>
+
+    <div id="round-results" style="display:none;"></div>
+  </div>
+
+  <div class="card" id="history-card" style="display:none;">
+    <h2>Round History</h2>
+    <table>
+      <thead><tr><th>Round</th><th>Your Bids</th><th>Total Bids</th><th>Win Prob</th><th>Expected Value</th><th>Outcome</th></tr></thead>
+      <tbody id="history-body"></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="final-card" style="display:none;"></div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Concept Revealed: Action Bias</h3>
+    <p><strong>Action Bias</strong> — You likely placed more bids than the math justified, because <em>doing something</em> feels better than doing nothing. Even with just 1 bid per team (5 bids total), the expected value is: (1/5) × $40 − $10 = $8 − $10 = <strong>−$2 per round</strong>. The only way to profit is if competitors bid very few total bids — but you can't control that.</p>
+    <p style="margin-top:10px;color:var(--muted);font-size:.88rem;">Bar-Eli et al. found soccer goalkeepers jump left or right on penalty kicks ~94% of the time — even though staying center wins more often. Action <em>feels</em> like control, even when inaction is the optimal strategy. Placing more bids feels assertive — but it just increases your losses.</p>
+  </div>
+
+  <div class="activity-nav">
+    <a href="02-monty-hall.html" class="btn btn-outline">← Monty Hall</a>
+    <a href="04-endowment-effect.html" class="btn btn-primary">Next: Endowment Effect →</a>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL_ROUNDS = 5;
+  const PRIZE = 40;
+  const BID_COST = 10;
+
+  const state = {
+    round: 1,
+    profit: 0,
+    wins: 0,
+    history: []
+  };
+
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  function calcEV(myBids, totalBids) {
+    return (myBids / totalBids) * PRIZE - myBids * BID_COST;
+  }
+
+  function updateEVPreview() {
+    const myBids = parseInt(document.getElementById('bid-count').value) || 0;
+    if (myBids < 1 || myBids > 10) {
+      document.getElementById('ev-preview').innerHTML = 'Enter a number between 1 and 10.';
+      return;
+    }
+    const otherMin = 4 * 1, otherMax = 4 * 4;
+    const midOther = Math.round((otherMin + otherMax) / 2); // ~10
+    const totalEst = myBids + midOther;
+    const ev = calcEV(myBids, totalEst);
+    const evClass = ev >= 0 ? 'ev-positive' : 'ev-negative';
+    const winPct = Math.round(myBids / totalEst * 100);
+    document.getElementById('ev-preview').innerHTML =
+      `Cost: <strong>$${myBids * BID_COST}</strong> &nbsp;|&nbsp; Estimated total bids (if others avg ~2–3 each): <strong>~${totalEst}</strong> &nbsp;|&nbsp; Win chance: ~<strong>${winPct}%</strong> &nbsp;|&nbsp; Expected value: <span class="${evClass}">${ev >= 0 ? '+' : ''}$${ev.toFixed(2)}</span>`;
+  }
+
+  function renderPips() {
+    document.getElementById('round-pips').innerHTML = Array.from({length: TOTAL_ROUNDS}, (_, i) => {
+      let cls = 'round-pip';
+      if (i + 1 < state.round) cls += ' done';
+      else if (i + 1 === state.round) cls += ' current';
+      return `<span class="${cls}" style="margin:0 4px;"></span>`;
+    }).join('');
+  }
+
+  function submitBids() {
+    const myBids = parseInt(document.getElementById('bid-count').value);
+    if (!myBids || myBids < 1 || myBids > 10) {
+      alert('Please enter between 1 and 10 bids.');
+      return;
+    }
+
+    // Simulate other teams
+    const teams = ['Team A', 'Team B', 'Team C', 'Team D'];
+    const otherBids = teams.map(t => ({ name: t, bids: rand(1, 4) }));
+    const totalOtherBids = otherBids.reduce((s, t) => s + t.bids, 0);
+    const totalBids = myBids + totalOtherBids;
+
+    // Draw winner
+    const winnerIndex = rand(1, totalBids); // 1-indexed ticket
+    const won = winnerIndex <= myBids;
+
+    const outcome = won ? PRIZE - myBids * BID_COST : -(myBids * BID_COST);
+    state.profit += outcome;
+    if (won) state.wins++;
+
+    const ev = calcEV(myBids, totalBids);
+    const winProb = (myBids / totalBids * 100).toFixed(1);
+
+    state.history.push({ round: state.round, myBids, totalBids, winProb, ev, outcome, won });
+
+    // Show results
+    document.getElementById('bid-section').style.display = 'none';
+    const teamRows = [{ name: 'YOU', bids: myBids, isYou: true }, ...otherBids].map(t => {
+      const prob = (t.bids / totalBids * 100).toFixed(1);
+      const teamEV = calcEV(t.bids, totalBids);
+      const evClass = teamEV >= 0 ? 'positive-ev' : 'negative-ev';
+      return `<tr class="${t.isYou ? 'your-row' : ''}">
+        <td>${t.name}</td>
+        <td>${t.bids}</td>
+        <td>${prob}%</td>
+        <td class="${evClass}">${teamEV >= 0 ? '+' : ''}$${teamEV.toFixed(2)}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('round-results').style.display = 'block';
+    document.getElementById('round-results').innerHTML = `
+      <h3 style="margin-bottom:12px;">Round ${state.round} Results</h3>
+      <table>
+        <thead><tr><th>Team</th><th>Bids</th><th>Win Prob</th><th>Expected Value</th></tr></thead>
+        <tbody>${teamRows}</tbody>
+      </table>
+      <div class="alert alert-${won ? 'success' : 'danger'}" style="margin-top:12px;">
+        ${won
+          ? `You won the lottery! +$${PRIZE} prize, −$${myBids * BID_COST} in bids = <strong>+$${outcome}</strong> net`
+          : `Another team won. You spent $${myBids * BID_COST} on bids = <strong>−$${Math.abs(outcome)}</strong> net`}
+      </div>
+      ${ev < 0 ? `<div class="alert alert-warning">Your expected value was negative ($${ev.toFixed(2)}) — this round was a losing bet mathematically.</div>` : ''}
+      <button class="btn btn-primary" onclick="nextRound()" style="margin-top:8px;">${state.round < TOTAL_ROUNDS ? `Next Round (${state.round + 1}/${TOTAL_ROUNDS})` : 'See Final Results'}</button>
+    `;
+
+    updateStats();
+    updateHistoryTable();
+  }
+
+  function nextRound() {
+    if (state.round >= TOTAL_ROUNDS) {
+      showFinal();
+      return;
+    }
+    state.round++;
+    document.getElementById('bid-section').style.display = 'block';
+    document.getElementById('round-results').style.display = 'none';
+    document.getElementById('bid-count').value = 1;
+    updateEVPreview();
+    updateStats();
+    renderPips();
+  }
+
+  function updateStats() {
+    document.getElementById('stat-round').textContent = state.round;
+    const profitEl = document.getElementById('stat-profit');
+    profitEl.textContent = (state.profit >= 0 ? '+' : '') + '$' + state.profit;
+    profitEl.style.color = state.profit >= 0 ? 'var(--success)' : 'var(--accent)';
+    document.getElementById('stat-wins').textContent = state.wins;
+    renderPips();
+  }
+
+  function updateHistoryTable() {
+    document.getElementById('history-card').style.display = 'block';
+    document.getElementById('history-body').innerHTML = state.history.map(h => `
+      <tr>
+        <td>${h.round}</td>
+        <td>${h.myBids}</td>
+        <td>${h.totalBids}</td>
+        <td>${h.winProb}%</td>
+        <td class="${h.ev >= 0 ? 'positive-ev' : 'negative-ev'}">${h.ev >= 0 ? '+' : ''}$${h.ev.toFixed(2)}</td>
+        <td class="${h.won ? 'positive-ev' : 'negative-ev'}">${h.won ? '+' : ''}$${h.outcome}</td>
+      </tr>`).join('');
+  }
+
+  function showFinal() {
+    document.getElementById('bid-section').style.display = 'none';
+    document.getElementById('round-results').style.display = 'none';
+
+    const totalSpent = state.history.reduce((s, h) => s + h.myBids * BID_COST, 0);
+    const totalBidsPlaced = state.history.reduce((s, h) => s + h.myBids, 0);
+    const avgBids = (totalBidsPlaced / TOTAL_ROUNDS).toFixed(1);
+
+    document.getElementById('final-card').style.display = 'block';
+    document.getElementById('final-card').innerHTML = `
+      <h2 style="margin-bottom:16px;">Final Summary — ${TOTAL_ROUNDS} Rounds Complete</h2>
+      <div class="stat-row">
+        <div class="stat-box"><div class="val">${totalBidsPlaced}</div><div class="lbl">Total Bids Placed</div></div>
+        <div class="stat-box"><div class="val">${avgBids}</div><div class="lbl">Avg Bids/Round</div></div>
+        <div class="stat-box"><div class="val">${state.wins}</div><div class="lbl">Rounds Won</div></div>
+        <div class="stat-box"><div class="val" style="color:${state.profit >= 0 ? 'var(--success)' : 'var(--accent)'}">${(state.profit >= 0 ? '+' : '') + '$' + state.profit}</div><div class="lbl">Net Profit</div></div>
+      </div>
+      <div class="alert alert-info">
+        <strong>Key insight:</strong> With 5 teams each placing just 1 bid, expected value = (1/5)×$40 − $10 = <strong>−$2 per round</strong>.
+        More bids = more losses on average. Did action bias lead you to overbid?
+      </div>`;
+
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Live EV preview
+  document.getElementById('bid-count').addEventListener('input', updateEVPreview);
+
+  // Init
+  renderPips();
+  updateEVPreview();
+</script>
+
+</body>
+</html>

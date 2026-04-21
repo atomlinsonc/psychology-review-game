@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual, Number & Verbal Memory — Three STM Challenges</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .challenge-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .challenge-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: .75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      white-space: nowrap;
+    }
+
+    /* Grid for Challenge 1 */
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      max-width: 300px;
+      margin: 20px auto;
+    }
+    .color-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: transform .1s, border-color .2s, filter .2s;
+      position: relative;
+    }
+    .color-cell:hover { transform: scale(1.05); }
+    .color-cell.lit { filter: brightness(1.4); border-color: #fff; box-shadow: 0 0 20px rgba(255,255,255,.6); }
+    .color-cell.selected-order { border-color: #fff; }
+    .color-cell .order-num {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.3rem;
+      text-shadow: 0 1px 4px rgba(0,0,0,.5);
+      pointer-events: none;
+    }
+    .color-cell.correct-cell { box-shadow: 0 0 0 3px var(--success); }
+    .color-cell.wrong-cell   { box-shadow: 0 0 0 3px var(--accent); }
+
+    /* Number display */
+    .digit-display {
+      font-size: 3.5rem;
+      font-weight: 800;
+      text-align: center;
+      color: var(--primary);
+      letter-spacing: .18em;
+      padding: 32px 20px;
+      background: #eef2ff;
+      border-radius: 12px;
+      margin: 16px 0;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Word display for challenge 3 */
+    .word-flash {
+      font-size: 2.8rem;
+      font-weight: 800;
+      text-align: center;
+      color: var(--primary);
+      padding: 40px 20px;
+      background: #eef2ff;
+      border-radius: 12px;
+      margin: 16px 0;
+      min-height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .results-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+    .results-table th { background: var(--primary); color: #fff; padding: 10px 14px; text-align: left; font-size: .88rem; }
+    .results-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); font-size: .9rem; }
+    .results-table tr:hover td { background: #f0f3ff; }
+
+    .serial-position-bar {
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+      height: 80px;
+      margin: 16px 0;
+    }
+    .sp-bar-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .sp-bar-fill {
+      width: 100%;
+      background: var(--primary);
+      border-radius: 4px 4px 0 0;
+      transition: height .4s;
+      min-height: 4px;
+    }
+    .sp-bar-label { font-size: .7rem; color: var(--muted); }
+
+    .big-score {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+      margin: 12px 0;
+    }
+    .recap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .recap-card {
+      background: var(--light-bg);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .recap-card .score-val { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .recap-card .score-lbl { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .input-row { display: flex; gap: 10px; margin-top: 12px; }
+    .input-row input { flex: 1; }
+
+    .feedback-inline {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    .feedback-inline.ok  { background: #d4edda; color: #155724; }
+    .feedback-inline.bad { background: #f8d7da; color: #721c24; }
+    .feedback-inline.info { background: #d1ecf1; color: #0c5460; }
+
+    .primacy-label { color: var(--success); font-weight: 700; }
+    .recency-label { color: var(--accent); font-weight: 700; }
+
+    .word-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .word-chip {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: .85rem;
+      font-weight: 600;
+    }
+    .word-chip.hit  { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .word-chip.miss { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 12 of 31</div>
+  <h1>Visual, Number &amp; Verbal Memory</h1>
+  <div class="category">Short-Term Memory Games</div>
+</div>
+
+<div class="container">
+
+  <!-- ═══════════════════════════════ INTRO ═══════════════════════════════ -->
+  <div id="phase-intro" class="phase active">
+    <div class="card">
+      <div class="instructions">
+        <p><strong>Three Rapid-Fire STM Challenges</strong></p>
+        <p>Each challenge tests a different encoding channel of short-term memory: visual-spatial, phonological (numbers), and verbal. Work through all three to see your results.</p>
+      </div>
+      <div style="display:grid;gap:12px;margin:16px 0;">
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--primary);">
+          <strong>Challenge 1 — Visual Sequence</strong><br>
+          <span style="color:var(--muted);font-size:.9rem;">Watch a 3×3 color grid. Remember which squares light up and in what order.</span>
+        </div>
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--primary);">
+          <strong>Challenge 2 — Number String</strong><br>
+          <span style="color:var(--muted);font-size:.9rem;">A string of digits will flash briefly. Type them from memory — twice, with increasing length.</span>
+        </div>
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--primary);">
+          <strong>Challenge 3 — Verbal Word List</strong><br>
+          <span style="color:var(--muted);font-size:.9rem;">8 words appear one at a time. Type as many as you can recall afterward.</span>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="startChallenge1()">Start Challenge 1 →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ CHALLENGE 1 ════════════════════════════ -->
+  <div id="phase-c1" class="phase">
+    <div class="card">
+      <div class="challenge-header">
+        <span class="challenge-badge">Challenge 1 of 3</span>
+        <h2 style="margin:0;">Visual Sequence</h2>
+      </div>
+      <div id="c1-watch-phase">
+        <div class="instructions">
+          <p>Watch the grid carefully. Five squares will light up <strong>one at a time</strong>. Remember the exact order.</p>
+        </div>
+        <div id="c1-status" style="text-align:center;font-weight:600;color:var(--muted);margin-bottom:8px;">Get ready…</div>
+        <div class="color-grid" id="c1-grid"></div>
+        <button id="c1-watch-btn" class="btn btn-primary" onclick="runC1Sequence()" style="margin-top:8px;">Watch Sequence</button>
+      </div>
+      <div id="c1-recall-phase" style="display:none;">
+        <div class="instructions">
+          <p>Now click the squares <strong>in the order they lit up</strong>. (1 = first, 5 = last)</p>
+        </div>
+        <div id="c1-recall-status" style="text-align:center;font-weight:600;color:var(--muted);margin-bottom:8px;">Clicks remaining: <span id="c1-clicks-left">5</span></div>
+        <div class="color-grid" id="c1-recall-grid"></div>
+        <div id="c1-feedback" style="display:none;"></div>
+        <button id="c1-next-btn" class="btn btn-primary" onclick="endChallenge1()" style="margin-top:16px;display:none;">Next Challenge →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ CHALLENGE 2 ════════════════════════════ -->
+  <div id="phase-c2" class="phase">
+    <div class="card">
+      <div class="challenge-header">
+        <span class="challenge-badge">Challenge 2 of 3</span>
+        <h2 style="margin:0;">Number String</h2>
+      </div>
+      <div id="c2-round-a">
+        <div class="instructions">
+          <p><strong>Round A — 7 digits.</strong> A string of 7 random digits will flash for <strong>2 seconds</strong>. Then type them in order.</p>
+        </div>
+        <div id="c2a-display" class="digit-display" style="display:none;"></div>
+        <div id="c2a-ready" style="text-align:center;">
+          <button class="btn btn-primary" onclick="runC2A()">Flash Digits</button>
+        </div>
+        <div id="c2a-input-area" style="display:none;">
+          <div class="input-row">
+            <input type="text" id="c2a-input" placeholder="Type the 7 digits…" maxlength="20" />
+            <button class="btn btn-accent" onclick="scoreC2A()">Submit</button>
+          </div>
+        </div>
+        <div id="c2a-result" style="display:none;"></div>
+      </div>
+
+      <div id="c2-round-b" style="display:none;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+        <div class="instructions">
+          <p><strong>Round B — 9 digits.</strong> Now 9 digits will flash for 2 seconds. Most people hit their capacity limit here.</p>
+        </div>
+        <div id="c2b-display" class="digit-display" style="display:none;"></div>
+        <div id="c2b-ready" style="text-align:center;">
+          <button class="btn btn-primary" onclick="runC2B()">Flash Digits</button>
+        </div>
+        <div id="c2b-input-area" style="display:none;">
+          <div class="input-row">
+            <input type="text" id="c2b-input" placeholder="Type the 9 digits…" maxlength="20" />
+            <button class="btn btn-accent" onclick="scoreC2B()">Submit</button>
+          </div>
+        </div>
+        <div id="c2b-result" style="display:none;"></div>
+        <button id="c2-next-btn" class="btn btn-primary" onclick="endChallenge2()" style="margin-top:16px;display:none;">Next Challenge →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ CHALLENGE 3 ════════════════════════════ -->
+  <div id="phase-c3" class="phase">
+    <div class="card">
+      <div class="challenge-header">
+        <span class="challenge-badge">Challenge 3 of 3</span>
+        <h2 style="margin:0;">Verbal Word List</h2>
+      </div>
+      <div id="c3-watch-phase">
+        <div class="instructions">
+          <p>8 words will appear <strong>one at a time</strong> (700ms each). Watch carefully — you cannot pause or replay them.</p>
+        </div>
+        <div id="c3-word-display" class="word-flash" style="display:none;"></div>
+        <div id="c3-ready" style="text-align:center;">
+          <button class="btn btn-primary" onclick="runC3Words()">Show Words</button>
+        </div>
+      </div>
+      <div id="c3-recall-phase" style="display:none;">
+        <div class="instructions">
+          <p>Type every word you can remember. Separate them with spaces or put each on its own line. Spelling doesn't have to be perfect.</p>
+        </div>
+        <textarea id="c3-input" rows="4" placeholder="apple chair river…"></textarea>
+        <div class="btn-row">
+          <button class="btn btn-accent" onclick="scoreC3()">Score My Memory</button>
+        </div>
+        <div id="c3-result" style="display:none;margin-top:16px;"></div>
+        <button id="c3-next-btn" class="btn btn-primary" onclick="showResults()" style="margin-top:16px;display:none;">See Final Results →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ RESULTS ════════════════════════════════ -->
+  <div id="phase-results" class="phase">
+    <div class="card">
+      <h2>Results Summary</h2>
+      <div class="recap-grid">
+        <div class="recap-card">
+          <div class="score-val" id="r-c1">—</div>
+          <div class="score-lbl">Visual Sequence<br><small>correct positions</small></div>
+        </div>
+        <div class="recap-card">
+          <div class="score-val" id="r-c2">—</div>
+          <div class="score-lbl">Number String<br><small>avg digits correct</small></div>
+        </div>
+        <div class="recap-card">
+          <div class="score-val" id="r-c3">—</div>
+          <div class="score-lbl">Word Recall<br><small>words remembered</small></div>
+        </div>
+      </div>
+      <div id="results-detail"></div>
+    </div>
+
+    <div style="text-align:center;margin:20px 0;">
+      <button class="btn btn-accent" onclick="revealConcept()">Reveal Psychology Concept</button>
+    </div>
+
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>Short-Term Memory (Working Memory)</h3>
+      <p>You likely struggled with all three challenges because STM has a <strong>limited capacity (~7±2 items)</strong>, a <strong>short duration (~20 seconds without rehearsal)</strong>, and is <strong>vulnerable to interference</strong>. The three challenges tested visual-spatial, phonological, and verbal encoding — the main subsystems of working memory identified by <strong>Baddeley's model</strong>: the visuospatial sketchpad, phonological loop, and episodic buffer, all coordinated by the central executive.</p>
+    </div>
+  </div>
+
+  <!-- PREV/NEXT -->
+  <div class="activity-nav">
+    <a href="../activities/11-mock-trial.html" class="btn btn-outline">← Activity 11</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 12 of 31</span>
+    <a href="13-pokemon-matching.html" class="btn btn-outline">Activity 13 →</a>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  // ─── Utilities ──────────────────────────────────────────────────────────
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ─── Scores storage ─────────────────────────────────────────────────────
+  const scores = { c1: null, c2a: null, c2b: null, c3: null, c3primacy: null, c3recency: null };
+
+  // ═══════════════════ CHALLENGE 1 — Visual Sequence ══════════════════════
+  const COLORS = ['#e84545','#2c3e6b','#27ae60','#f39c12','#9b59b6','#1abc9c','#e67e22','#3498db','#e91e63'];
+  let c1Sequence = [];
+  let c1UserClicks = [];
+  let c1Answering = false;
+
+  function buildC1Grid(containerId, clickable) {
+    const g = document.getElementById(containerId);
+    g.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'color-cell';
+      cell.style.background = COLORS[i];
+      cell.dataset.idx = i;
+      if (clickable) cell.onclick = () => c1Click(i);
+      g.appendChild(cell);
+    }
+  }
+
+  function startChallenge1() {
+    showPhase('phase-c1');
+    buildC1Grid('c1-grid', false);
+  }
+
+  function runC1Sequence() {
+    document.getElementById('c1-watch-btn').disabled = true;
+    document.getElementById('c1-status').textContent = 'Watch closely…';
+    // Pick 5 random distinct indices
+    const indices = shuffle([0,1,2,3,4,5,6,7,8]).slice(0, 5);
+    c1Sequence = indices;
+    c1UserClicks = [];
+
+    let step = 0;
+    function lightNext() {
+      if (step > 0) {
+        // un-light previous
+        const prev = document.querySelector(`#c1-grid .color-cell[data-idx="${c1Sequence[step-1]}"]`);
+        if (prev) prev.classList.remove('lit');
+      }
+      if (step < c1Sequence.length) {
+        const cell = document.querySelector(`#c1-grid .color-cell[data-idx="${c1Sequence[step]}"]`);
+        if (cell) cell.classList.add('lit');
+        step++;
+        setTimeout(lightNext, 600);
+      } else {
+        // done — un-light last
+        setTimeout(() => {
+          const last = document.querySelector(`#c1-grid .color-cell[data-idx="${c1Sequence[step-1]}"]`);
+          if (last) last.classList.remove('lit');
+          document.getElementById('c1-status').textContent = 'Now click them in order!';
+          document.getElementById('c1-watch-phase').style.display = 'none';
+          document.getElementById('c1-recall-phase').style.display = 'block';
+          buildC1Grid('c1-recall-grid', true);
+          c1Answering = true;
+        }, 500);
+      }
+    }
+    setTimeout(lightNext, 500);
+  }
+
+  function c1Click(idx) {
+    if (!c1Answering) return;
+    if (c1UserClicks.length >= 5) return;
+    c1UserClicks.push(idx);
+
+    const cell = document.querySelector(`#c1-recall-grid .color-cell[data-idx="${idx}"]`);
+    cell.onclick = null;
+    cell.innerHTML = `<span class="order-num">${c1UserClicks.length}</span>`;
+
+    document.getElementById('c1-clicks-left').textContent = 5 - c1UserClicks.length;
+
+    if (c1UserClicks.length === 5) {
+      c1Answering = false;
+      // score
+      let correct = 0;
+      for (let i = 0; i < 5; i++) {
+        const cell2 = document.querySelector(`#c1-recall-grid .color-cell[data-idx="${c1UserClicks[i]}"]`);
+        if (c1UserClicks[i] === c1Sequence[i]) { correct++; cell2.classList.add('correct-cell'); }
+        else cell2.classList.add('wrong-cell');
+      }
+      scores.c1 = correct;
+      const fb = document.getElementById('c1-feedback');
+      fb.style.display = 'block';
+      fb.className = `feedback-inline ${correct >= 4 ? 'ok' : correct >= 2 ? 'info' : 'bad'}`;
+      fb.innerHTML = `You got <strong>${correct}/5</strong> positions correct. ${correct === 5 ? 'Perfect visual memory!' : correct >= 3 ? 'Good spatial encoding!' : 'Visual sequences are tough — limited visuospatial sketchpad capacity.'}`;
+      document.getElementById('c1-next-btn').style.display = 'inline-block';
+    }
+  }
+
+  function endChallenge1() {
+    showPhase('phase-c2');
+  }
+
+  // ═══════════════════ CHALLENGE 2 — Number String ═══════════════════════
+  let c2aDigits = [], c2bDigits = [];
+
+  function genDigits(n) {
+    const d = [];
+    for (let i = 0; i < n; i++) d.push(rand(0, 9));
+    return d;
+  }
+
+  function runC2A() {
+    c2aDigits = genDigits(7);
+    const disp = document.getElementById('c2a-display');
+    disp.textContent = c2aDigits.join(' ');
+    disp.style.display = 'flex';
+    document.getElementById('c2a-ready').style.display = 'none';
+    setTimeout(() => {
+      disp.textContent = '_ _ _ _ _ _ _';
+      disp.style.color = 'var(--border)';
+      document.getElementById('c2a-input-area').style.display = 'block';
+      document.getElementById('c2a-input').focus();
+    }, 2000);
+  }
+
+  function scoreC2A() {
+    const raw = document.getElementById('c2a-input').value.replace(/\s/g, '');
+    let correct = 0;
+    for (let i = 0; i < Math.min(raw.length, c2aDigits.length); i++) {
+      if (parseInt(raw[i]) === c2aDigits[i]) correct++;
+    }
+    scores.c2a = correct;
+    const res = document.getElementById('c2a-result');
+    res.style.display = 'block';
+    res.className = `feedback-inline ${correct >= 6 ? 'ok' : correct >= 4 ? 'info' : 'bad'}`;
+    res.innerHTML = `<strong>${correct}/7</strong> digits in the correct position. The actual sequence was: <strong>${c2aDigits.join(' ')}</strong>`;
+    document.getElementById('c2a-input').disabled = true;
+    document.querySelector('#c2a-input-area button').disabled = true;
+    document.getElementById('c2-round-b').style.display = 'block';
+  }
+
+  function runC2B() {
+    c2bDigits = genDigits(9);
+    const disp = document.getElementById('c2b-display');
+    disp.textContent = c2bDigits.join(' ');
+    disp.style.display = 'flex';
+    document.getElementById('c2b-ready').style.display = 'none';
+    setTimeout(() => {
+      disp.textContent = '_ _ _ _ _ _ _ _ _';
+      disp.style.color = 'var(--border)';
+      document.getElementById('c2b-input-area').style.display = 'block';
+      document.getElementById('c2b-input').focus();
+    }, 2000);
+  }
+
+  function scoreC2B() {
+    const raw = document.getElementById('c2b-input').value.replace(/\s/g, '');
+    let correct = 0;
+    for (let i = 0; i < Math.min(raw.length, c2bDigits.length); i++) {
+      if (parseInt(raw[i]) === c2bDigits[i]) correct++;
+    }
+    scores.c2b = correct;
+    const res = document.getElementById('c2b-result');
+    res.style.display = 'block';
+    res.className = `feedback-inline ${correct >= 7 ? 'ok' : correct >= 5 ? 'info' : 'bad'}`;
+    res.innerHTML = `<strong>${correct}/9</strong> digits correct. The actual sequence was: <strong>${c2bDigits.join(' ')}</strong><br>
+      <span style="font-size:.85rem;margin-top:6px;display:block;">Most people score lower on 9 digits than 7 — this is the <strong>capacity limit (7±2)</strong> in action.</span>`;
+    document.getElementById('c2b-input').disabled = true;
+    document.querySelector('#c2b-input-area button').disabled = true;
+    document.getElementById('c2-next-btn').style.display = 'inline-block';
+  }
+
+  function endChallenge2() { showPhase('phase-c3'); }
+
+  // ═══════════════════ CHALLENGE 3 — Verbal Word List ════════════════════
+  const C3_WORDS = ['apple','chair','river','music','bottle','forest','paper','window'];
+
+  function runC3Words() {
+    document.getElementById('c3-ready').style.display = 'none';
+    const disp = document.getElementById('c3-word-display');
+    disp.style.display = 'flex';
+    let i = 0;
+    function showWord() {
+      if (i < C3_WORDS.length) {
+        disp.textContent = C3_WORDS[i].toUpperCase();
+        i++;
+        setTimeout(() => {
+          disp.textContent = '';
+          setTimeout(showWord, 100);
+        }, 700);
+      } else {
+        disp.textContent = '';
+        disp.style.display = 'none';
+        document.getElementById('c3-watch-phase').style.display = 'none';
+        document.getElementById('c3-recall-phase').style.display = 'block';
+        document.getElementById('c3-input').focus();
+      }
+    }
+    showWord();
+  }
+
+  function scoreC3() {
+    const raw = document.getElementById('c3-input').value
+      .toLowerCase()
+      .replace(/[^a-z\s]/g, '')
+      .split(/[\s,\n]+/)
+      .filter(w => w.length > 1);
+
+    let total = 0;
+    const primacyWords = C3_WORDS.slice(0, 3);   // apple, chair, river
+    const recencyWords = C3_WORDS.slice(-3);       // forest, paper, window
+    let primacyHits = 0, recencyHits = 0;
+
+    const chips = C3_WORDS.map(w => {
+      const matched = raw.some(r => r.startsWith(w.slice(0,4)) || w.startsWith(r.slice(0,4)));
+      if (matched) total++;
+      if (matched && primacyWords.includes(w)) primacyHits++;
+      if (matched && recencyWords.includes(w)) recencyHits++;
+      return `<span class="word-chip ${matched ? 'hit' : 'miss'}">${w} ${matched ? '✓' : '✗'}</span>`;
+    }).join('');
+
+    scores.c3 = total;
+    scores.c3primacy = primacyHits;
+    scores.c3recency = recencyHits;
+
+    const res = document.getElementById('c3-result');
+    res.style.display = 'block';
+
+    let positionNote = '';
+    if (recencyHits > primacyHits) {
+      positionNote = `<p>You recalled more <span class="recency-label">recency words</span> (end of list: ${recencyHits}/3) than <span class="primacy-label">primacy words</span> (beginning: ${primacyHits}/3) — a classic <strong>recency effect</strong>.</p>`;
+    } else if (primacyHits > recencyHits) {
+      positionNote = `<p>You recalled more <span class="primacy-label">primacy words</span> (beginning: ${primacyHits}/3) than <span class="recency-label">recency words</span> (end: ${recencyHits}/3) — a classic <strong>primacy effect</strong>.</p>`;
+    } else {
+      positionNote = `<p>You recalled equally from the beginning (${primacyHits}/3) and end (${recencyHits}/3) — balancing primacy and recency effects!</p>`;
+    }
+
+    res.innerHTML = `
+      <div class="feedback-inline ${total >= 6 ? 'ok' : total >= 4 ? 'info' : 'bad'}">
+        <strong>${total}/8 words recalled</strong>
+      </div>
+      <div class="word-chips" style="margin-top:12px;">${chips}</div>
+      ${positionNote}
+    `;
+    document.getElementById('c3-input').disabled = true;
+    document.querySelector('#c3-recall-phase .btn-accent').disabled = true;
+    document.getElementById('c3-next-btn').style.display = 'inline-block';
+  }
+
+  // ═══════════════════ RESULTS ════════════════════════════════════════════
+  function showResults() {
+    showPhase('phase-results');
+
+    document.getElementById('r-c1').textContent = scores.c1 !== null ? `${scores.c1}/5` : '—';
+
+    const c2avg = scores.c2a !== null && scores.c2b !== null
+      ? `${scores.c2a}/7 & ${scores.c2b}/9`
+      : '—';
+    document.getElementById('r-c2').textContent = scores.c2a !== null ? `${scores.c2a}/7` : '—';
+
+    document.getElementById('r-c3').textContent = scores.c3 !== null ? `${scores.c3}/8` : '—';
+
+    let detail = `<div class="divider"></div>
+      <h3 style="margin-bottom:12px;">Challenge 2 Detail</h3>
+      <table class="results-table">
+        <tr><th>Round</th><th>Digits</th><th>Correct</th><th>Score</th></tr>
+        <tr><td>Round A</td><td>7</td><td>${scores.c2a ?? '—'}</td><td>${scores.c2a !== null ? Math.round(scores.c2a/7*100)+'%' : '—'}</td></tr>
+        <tr><td>Round B</td><td>9</td><td>${scores.c2b ?? '—'}</td><td>${scores.c2b !== null ? Math.round(scores.c2b/9*100)+'%' : '—'}</td></tr>
+      </table>`;
+
+    if (scores.c3 !== null) {
+      detail += `<div class="divider"></div>
+        <h3 style="margin-bottom:8px;">Challenge 3 — Serial Position</h3>
+        <p style="font-size:.9rem;color:var(--muted);">Words from the beginning: <span class="primacy-label">${scores.c3primacy}/3</span> &nbsp;|&nbsp; Words from the end: <span class="recency-label">${scores.c3recency}/3</span></p>`;
+    }
+
+    document.getElementById('results-detail').innerHTML = detail;
+  }
+
+  function revealConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    document.querySelector('.btn-accent').style.display = 'none';
+  }
+</script>
+</body>
+</html>

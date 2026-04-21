@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stroop Effect Challenge</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .stroop-display {
+      text-align: center;
+      padding: 40px 20px;
+      min-height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stroop-word {
+      font-size: 3.6rem;
+      font-weight: 900;
+      letter-spacing: .04em;
+      transition: opacity 0.1s;
+      user-select: none;
+    }
+
+    .color-btn-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    .color-btn {
+      width: 110px;
+      height: 52px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: var(--font);
+      font-size: .95rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,.35);
+      transition: transform .1s, box-shadow .1s;
+      box-shadow: 0 3px 8px rgba(0,0,0,.2);
+    }
+    .color-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+    .color-btn:active { transform: scale(.96); }
+    .color-btn:disabled { opacity: .45; cursor: default; transform: none; }
+
+    .feedback-flash {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      min-height: 36px;
+      transition: opacity 0.3s;
+    }
+    .flash-correct { color: var(--success); }
+    .flash-wrong   { color: var(--accent); }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: .9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .round-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .round-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .badge-congruent   { background: #d4edda; color: #155724; }
+    .badge-incongruent { background: #f8d7da; color: #721c24; }
+    .badge-neutral     { background: #d1ecf1; color: #0c5460; }
+
+    .results-bar-wrap {
+      margin: 10px 0 18px;
+    }
+    .results-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .88rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .results-bar-track {
+      background: var(--border);
+      border-radius: 99px;
+      height: 22px;
+      overflow: hidden;
+      position: relative;
+    }
+    .results-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.8s ease;
+      display: flex;
+      align-items: center;
+      padding-left: 10px;
+      font-size: .8rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      min-width: 40px;
+    }
+
+    .timer-live {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .intro-rounds {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    .intro-round-card {
+      flex: 1;
+      min-width: 160px;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .intro-round-card h3 { font-size: .95rem; margin-bottom: 6px; }
+    .intro-round-card p  { font-size: .82rem; color: var(--muted); margin: 0; }
+
+    .accuracy-pct { font-size: 1.1rem; font-weight: 800; }
+    .acc-good  { color: var(--success); }
+    .acc-mid   { color: var(--warning); }
+    .acc-bad   { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 19 of 31</div>
+  <h1>Stroop Effect Challenge</h1>
+  <div class="category">Sensation &amp; Perception Labs</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE: Intro -->
+  <div class="phase active" id="phase-intro">
+    <div class="instructions">
+      <p><strong>Task:</strong> For each word displayed, click the button that matches the <strong>INK COLOR</strong> — not the word itself. Speed and accuracy both matter.</p>
+      <p>You will complete three rounds. Try to go as fast as you can while staying accurate.</p>
+    </div>
+
+    <div class="card">
+      <h2>Three Rounds</h2>
+      <div class="intro-rounds">
+        <div class="intro-round-card" style="background:#d4edda;border:2px solid #c3e6cb;">
+          <div class="round-badge badge-congruent">Round 1</div>
+          <h3>Congruent</h3>
+          <p>The word and ink color <strong>match</strong>.</p>
+          <p style="margin-top:6px;font-size:1.4rem;font-weight:800;color:red;">RED</p>
+        </div>
+        <div class="intro-round-card" style="background:#f8d7da;border:2px solid #f5c6cb;">
+          <div class="round-badge badge-incongruent">Round 2</div>
+          <h3>Incongruent</h3>
+          <p>The word and ink color <strong>conflict</strong>.</p>
+          <p style="margin-top:6px;font-size:1.4rem;font-weight:800;color:blue;">RED</p>
+        </div>
+        <div class="intro-round-card" style="background:#d1ecf1;border:2px solid #bee5eb;">
+          <div class="round-badge badge-neutral">Round 3</div>
+          <h3>Neutral</h3>
+          <p>Non-color words in colored ink.</p>
+          <p style="margin-top:6px;font-size:1.4rem;font-weight:800;color:green;">TABLE</p>
+        </div>
+      </div>
+      <button class="btn btn-accent btn-lg" onclick="startRound(0)">Start Round 1 →</button>
+    </div>
+  </div>
+
+  <!-- PHASE: Round -->
+  <div class="phase" id="phase-round">
+    <div class="card">
+      <div class="round-header">
+        <span class="round-badge" id="round-badge-label"></span>
+        <span id="round-name-label" style="font-weight:700;font-size:1rem;color:var(--primary);"></span>
+        <div style="flex:1;"></div>
+        <div class="timer-live" id="round-timer">0.0</div>
+      </div>
+
+      <div class="progress-info">
+        <span id="progress-label">Word 1 of 12</span>
+        <span id="score-label">0 correct</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="round-progress" style="width:0%"></div>
+      </div>
+
+      <div class="stroop-display">
+        <div class="stroop-word" id="stroop-word-display">...</div>
+      </div>
+
+      <div class="feedback-flash" id="feedback-flash">&nbsp;</div>
+
+      <div class="color-btn-grid" id="color-btn-grid"></div>
+    </div>
+  </div>
+
+  <!-- PHASE: Between Rounds -->
+  <div class="phase" id="phase-between">
+    <div class="card">
+      <h2 id="between-title">Round 1 Complete!</h2>
+      <div class="stat-row" id="between-stats"></div>
+      <div id="between-message" style="margin:12px 0;"></div>
+      <button class="btn btn-accent btn-lg" id="next-round-btn" onclick="proceedToNextRound()">Start Next Round →</button>
+    </div>
+  </div>
+
+  <!-- PHASE: Results -->
+  <div class="phase" id="phase-results">
+    <div class="card">
+      <h2>Results — All Three Rounds</h2>
+      <div id="results-stats" class="stat-row" style="flex-wrap:wrap;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Time Comparison</h2>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:16px;">The bar lengths represent how long each round took. Longer = slower.</p>
+      <div id="results-bars"></div>
+    </div>
+
+    <div class="card">
+      <h2>Accuracy Comparison</h2>
+      <div id="results-accuracy"></div>
+    </div>
+
+    <div class="card">
+      <h2>What Does This Tell Us?</h2>
+      <div id="results-interpretation"></div>
+    </div>
+
+    <div id="concept-section">
+      <button class="btn btn-primary btn-lg" onclick="showConcept()" id="conceptBtn" style="margin-bottom:20px;">Reveal Concept</button>
+      <div class="concept-reveal" id="concept-reveal">
+        <h3>Concept Revealed: The Stroop Effect</h3>
+        <p><strong>The Stroop Effect</strong> — Reading is an automatic process — it happens faster than we can stop it. When the word and ink color conflict, your automatic reading system and your controlled color-naming system fight each other, causing slower response times and more errors. This demonstrates that some cognitive processes become so practiced they require mental effort to OVERRIDE. This is why distracted driving is dangerous — automatic driving habits compete with conscious attention.</p>
+      </div>
+    </div>
+
+    <button class="btn btn-outline" onclick="restartAll()" style="margin-bottom:20px;">Play Again</button>
+  </div>
+
+  <div class="activity-nav">
+    <a href="18-blind-spot.html" class="btn btn-outline">← Prev: Blind Spot</a>
+    <a href="20-taste-smell.html" class="btn btn-primary">Next: Taste &amp; Smell →</a>
+  </div>
+
+</div>
+
+<script>
+  const COLORS = [
+    { name: 'RED',    css: '#e74c3c' },
+    { name: 'BLUE',   css: '#2980b9' },
+    { name: 'GREEN',  css: '#27ae60' },
+    { name: 'YELLOW', css: '#d4ac0d' },
+    { name: 'PURPLE', css: '#8e44ad' },
+    { name: 'ORANGE', css: '#e67e22' },
+  ];
+  const NEUTRAL_WORDS = ['TABLE', 'HOUSE', 'BOOK', 'CHAIR', 'CLOUD', 'RIVER', 'STONE', 'FIELD', 'CLOCK', 'DOOR', 'LIGHT', 'PAPER'];
+
+  // Generate 12 trials per round
+  function makeCongruent() {
+    const trials = [];
+    const pool = [...COLORS, ...COLORS]; // 12 from 6 colors x2
+    shuffle(pool);
+    for (let i = 0; i < 12; i++) {
+      const c = pool[i];
+      trials.push({ word: c.name, inkColor: c.css, inkName: c.name });
+    }
+    return trials;
+  }
+
+  function makeIncongruent() {
+    const trials = [];
+    for (let i = 0; i < 12; i++) {
+      const wordIdx = i % COLORS.length;
+      const inkIdx  = (i + 1 + Math.floor(i / COLORS.length)) % COLORS.length;
+      trials.push({ word: COLORS[wordIdx].name, inkColor: COLORS[inkIdx].css, inkName: COLORS[inkIdx].name });
+    }
+    shuffle(trials);
+    return trials;
+  }
+
+  function makeNeutral() {
+    const trials = [];
+    const words = [...NEUTRAL_WORDS];
+    shuffle(words);
+    const colorPool = [...COLORS, ...COLORS];
+    shuffle(colorPool);
+    for (let i = 0; i < 12; i++) {
+      const c = colorPool[i];
+      trials.push({ word: words[i], inkColor: c.css, inkName: c.name });
+    }
+    return trials;
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  const ROUND_CONFIGS = [
+    { label: 'Round 1', name: 'Congruent (Easy)', badgeClass: 'badge-congruent', makeTrials: makeCongruent },
+    { label: 'Round 2', name: 'Incongruent (Hard)', badgeClass: 'badge-incongruent', makeTrials: makeIncongruent },
+    { label: 'Round 3', name: 'Neutral (Control)', badgeClass: 'badge-neutral', makeTrials: makeNeutral },
+  ];
+
+  let currentRound = 0;
+  let currentTrialIdx = 0;
+  let currentTrials = [];
+  let roundResults = [];
+  let timerInterval = null;
+  let startTime = null;
+  let correctCount = 0;
+  let answered = false;
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function buildColorButtons(correctInkName) {
+    const grid = document.getElementById('color-btn-grid');
+    grid.innerHTML = '';
+
+    // Always show all 6 color buttons
+    COLORS.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'color-btn';
+      btn.style.background = c.css;
+      btn.textContent = c.name;
+      btn.onclick = () => handleAnswer(c.name, correctInkName, btn);
+      grid.appendChild(btn);
+    });
+  }
+
+  function startRound(roundIdx) {
+    currentRound = roundIdx;
+    currentTrialIdx = 0;
+    correctCount = 0;
+    answered = false;
+    currentTrials = ROUND_CONFIGS[roundIdx].makeTrials();
+
+    const cfg = ROUND_CONFIGS[roundIdx];
+    document.getElementById('round-badge-label').textContent = cfg.label;
+    document.getElementById('round-badge-label').className = 'round-badge ' + cfg.badgeClass;
+    document.getElementById('round-name-label').textContent = cfg.name;
+
+    showPhase('phase-round');
+    showTrial();
+  }
+
+  function showTrial() {
+    if (timerInterval) clearInterval(timerInterval);
+    answered = false;
+
+    const trial = currentTrials[currentTrialIdx];
+    const wordEl = document.getElementById('stroop-word-display');
+    wordEl.textContent = trial.word;
+    wordEl.style.color = trial.inkColor;
+    wordEl.style.opacity = '1';
+
+    document.getElementById('progress-label').textContent = `Word ${currentTrialIdx + 1} of 12`;
+    document.getElementById('score-label').textContent = `${correctCount} correct`;
+    document.getElementById('round-progress').style.width = `${(currentTrialIdx / 12) * 100}%`;
+    document.getElementById('feedback-flash').innerHTML = '&nbsp;';
+    document.getElementById('feedback-flash').className = 'feedback-flash';
+
+    buildColorButtons(trial.inkName);
+
+    // Start timer on first trial
+    if (currentTrialIdx === 0) {
+      startTime = performance.now();
+      timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - startTime) / 1000;
+        document.getElementById('round-timer').textContent = elapsed.toFixed(1) + 's';
+      }, 100);
+    }
+  }
+
+  function handleAnswer(chosenName, correctName, btn) {
+    if (answered) return;
+    answered = true;
+
+    // Disable all buttons
+    document.querySelectorAll('.color-btn').forEach(b => b.disabled = true);
+
+    const isCorrect = chosenName === correctName;
+    if (isCorrect) correctCount++;
+
+    const flash = document.getElementById('feedback-flash');
+    if (isCorrect) {
+      flash.textContent = 'Correct!';
+      flash.className = 'feedback-flash flash-correct';
+      btn.style.outline = '3px solid #27ae60';
+    } else {
+      flash.textContent = `Wrong — the ink was ${correctName}`;
+      flash.className = 'feedback-flash flash-wrong';
+      btn.style.outline = '3px solid #e84545';
+      // Highlight correct button
+      document.querySelectorAll('.color-btn').forEach(b => {
+        if (b.textContent === correctName) b.style.outline = '3px solid #27ae60';
+      });
+    }
+
+    setTimeout(() => {
+      currentTrialIdx++;
+      if (currentTrialIdx < 12) {
+        showTrial();
+      } else {
+        endRound();
+      }
+    }, 500);
+  }
+
+  function endRound() {
+    clearInterval(timerInterval);
+    const elapsed = (performance.now() - startTime) / 1000;
+    const accuracy = Math.round((correctCount / 12) * 100);
+
+    roundResults[currentRound] = { time: elapsed, correct: correctCount, accuracy };
+
+    const cfg = ROUND_CONFIGS[currentRound];
+    document.getElementById('between-title').textContent = `${cfg.label} Complete!`;
+
+    document.getElementById('between-stats').innerHTML = `
+      <div class="stat-box">
+        <div class="val">${elapsed.toFixed(2)}s</div>
+        <div class="lbl">Time</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${correctCount}/12</div>
+        <div class="lbl">Correct</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${accuracy}%</div>
+        <div class="lbl">Accuracy</div>
+      </div>`;
+
+    const nextBtn = document.getElementById('next-round-btn');
+    if (currentRound < 2) {
+      const nextCfg = ROUND_CONFIGS[currentRound + 1];
+      document.getElementById('between-message').innerHTML = `<div class="alert alert-info">Next up: <strong>${nextCfg.name}</strong></div>`;
+      nextBtn.textContent = `Start ${nextCfg.label} →`;
+      nextBtn.style.display = '';
+    } else {
+      document.getElementById('between-message').innerHTML = '';
+      nextBtn.textContent = 'See Final Results →';
+      nextBtn.style.display = '';
+    }
+
+    showPhase('phase-between');
+  }
+
+  function proceedToNextRound() {
+    if (currentRound < 2) {
+      startRound(currentRound + 1);
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults() {
+    showPhase('phase-results');
+    const [r1, r2, r3] = roundResults;
+    const maxTime = Math.max(r1.time, r2.time, r3.time);
+
+    // Stat boxes
+    document.getElementById('results-stats').innerHTML = `
+      <div class="stat-box">
+        <div class="val">${r1.time.toFixed(2)}s</div>
+        <div class="lbl">Round 1 — Congruent</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${r2.time.toFixed(2)}s</div>
+        <div class="lbl">Round 2 — Incongruent</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">${r3.time.toFixed(2)}s</div>
+        <div class="lbl">Round 3 — Neutral</div>
+      </div>`;
+
+    // Bars
+    const barData = [
+      { label: 'Round 1: Congruent', time: r1.time, color: '#27ae60' },
+      { label: 'Round 2: Incongruent', time: r2.time, color: '#e84545' },
+      { label: 'Round 3: Neutral', time: r3.time, color: '#2980b9' },
+    ];
+    let barsHtml = '';
+    barData.forEach(b => {
+      const pct = Math.round((b.time / (maxTime * 1.1)) * 100);
+      barsHtml += `
+        <div class="results-bar-wrap">
+          <div class="results-bar-label"><span>${b.label}</span><span>${b.time.toFixed(2)}s</span></div>
+          <div class="results-bar-track">
+            <div class="results-bar-fill" style="width:${pct}%;background:${b.color};">${b.time.toFixed(2)}s</div>
+          </div>
+        </div>`;
+    });
+    document.getElementById('results-bars').innerHTML = barsHtml;
+
+    // Accuracy
+    const accData = [
+      { label: 'Round 1: Congruent',   pct: r1.accuracy, correct: r1.correct },
+      { label: 'Round 2: Incongruent', pct: r2.accuracy, correct: r2.correct },
+      { label: 'Round 3: Neutral',     pct: r3.accuracy, correct: r3.correct },
+    ];
+    let accHtml = '<div class="stat-row">';
+    accData.forEach(a => {
+      const cls = a.pct >= 85 ? 'acc-good' : a.pct >= 65 ? 'acc-mid' : 'acc-bad';
+      accHtml += `<div class="stat-box"><div class="val ${cls}">${a.pct}%</div><div class="lbl">${a.label}</div></div>`;
+    });
+    accHtml += '</div>';
+    document.getElementById('results-accuracy').innerHTML = accHtml;
+
+    // Interpretation
+    const stroopEffect = r2.time - r1.time;
+    const stroopPct    = Math.round((stroopEffect / r1.time) * 100);
+    let interpHtml = '';
+    if (stroopEffect > 0) {
+      interpHtml = `<div class="alert alert-success">
+        <strong>You showed the Stroop Effect!</strong> Your incongruent round was
+        <strong>${stroopEffect.toFixed(2)} seconds slower</strong> (${stroopPct}% longer)
+        than your congruent round. This matches the classic finding.
+      </div>`;
+    } else {
+      interpHtml = `<div class="alert alert-info">
+        Your times were very close across rounds. Try the activity again at full speed — the effect
+        is strongest when you're not trying to consciously slow down.
+      </div>`;
+    }
+    interpHtml += `<p style="margin-top:12px;color:var(--muted);font-size:.92rem;">
+      The <strong>Stroop Interference Effect</strong> = Round 2 time − Round 1 time =
+      <strong>${stroopEffect > 0 ? '+' : ''}${stroopEffect.toFixed(2)}s</strong>
+    </p>`;
+    document.getElementById('results-interpretation').innerHTML = interpHtml;
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    document.getElementById('conceptBtn').style.display = 'none';
+    document.getElementById('concept-reveal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function restartAll() {
+    currentRound = 0;
+    roundResults = [];
+    showPhase('phase-intro');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

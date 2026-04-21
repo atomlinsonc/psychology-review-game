@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What's the Rule? — Confirmation Bias</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .number-inputs { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+    .number-inputs .input-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 80px; }
+    .number-inputs label { font-size: .82rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .number-inputs input { text-align: center; font-size: 1.1rem; font-weight: 700; }
+    .test-count-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 20px;
+      margin-left: 10px;
+    }
+    .log-table-wrap { max-height: 240px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--border); }
+    .result-fits td:last-child { color: #155724; font-weight: 700; }
+    .result-nope td:last-child { color: #721c24; font-weight: 700; }
+    .guess-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .guess-section h3 { margin-bottom: 12px; }
+    .guess-row { display: flex; gap: 12px; }
+    .guess-row input { flex: 1; }
+    .concept-reveal strong { font-weight: 800; }
+    #starting-sequence {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: .12em;
+      text-align: center;
+      padding: 18px;
+      background: #eef2ff;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 1 of 31</div>
+  <h1>"What's the Rule?" — Confirmation Bias Game</h1>
+  <div class="category">Cognitive Bias Activities</div>
+</div>
+
+<div class="container">
+
+  <div class="instructions">
+    <p><strong>The Challenge:</strong> The sequence below follows a secret rule. Your job is to figure out what it is.</p>
+    <p>Enter any three numbers, hit <em>Test Pattern</em>, and you'll be told whether they fit the rule. When you feel confident, submit your guess for what the rule actually is.</p>
+    <p><strong>Tip:</strong> You need at least 3 tests before you can guess.</p>
+  </div>
+
+  <div class="card">
+    <h2>Starting Sequence</h2>
+    <div id="starting-sequence">2 &nbsp;—&nbsp; 4 &nbsp;—&nbsp; 8</div>
+
+    <div class="number-inputs">
+      <div class="input-group">
+        <label for="n1">Number 1</label>
+        <input type="number" id="n1" placeholder="e.g. 1" />
+      </div>
+      <div class="input-group">
+        <label for="n2">Number 2</label>
+        <input type="number" id="n2" placeholder="e.g. 2" />
+      </div>
+      <div class="input-group">
+        <label for="n3">Number 3</label>
+        <input type="number" id="n3" placeholder="e.g. 3" />
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="testPattern()">Test Pattern</button>
+    <span id="test-count-badge" class="test-count-badge" style="display:none;">0 tests</span>
+    <div id="test-feedback" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="card" id="log-card" style="display:none;">
+    <h2>Patterns Tested <span id="log-count" class="test-count-badge">0</span></h2>
+    <div class="log-table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Pattern</th><th>Result</th></tr></thead>
+        <tbody id="log-body"></tbody>
+      </table>
+    </div>
+
+    <div class="guess-section" id="guess-section" style="display:none;">
+      <h3>Guess the Rule</h3>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px;">In plain English, what is the rule that determines whether three numbers fit?</p>
+      <div class="guess-row">
+        <input type="text" id="rule-guess" placeholder="e.g. The numbers must be..." />
+        <button class="btn btn-accent" onclick="submitGuess()">Submit Guess</button>
+      </div>
+      <div id="guess-feedback" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="concept-reveal" id="concept-reveal">
+    <h3>Concept Revealed: Confirmation Bias</h3>
+    <p><strong>Confirmation Bias</strong> — You likely only tested sequences that fit your initial "doubling" hypothesis (2, 4, 8). You avoided testing patterns that could <em>disprove</em> your theory — like 1, 2, 3. This is confirmation bias: we seek evidence that confirms what we already believe, rather than evidence that could prove us wrong.</p>
+    <p style="margin-top:10px;color:var(--muted);font-size:.88rem;">The real rule was simply: <strong>any three ascending (increasing) numbers.</strong> If you tested 1, 2, 3 early, you would have known doubling wasn't required — but most people never try sequences that could challenge their hypothesis.</p>
+  </div>
+
+  <div class="activity-nav">
+    <span style="color:var(--muted);font-size:.9rem;">No previous activity</span>
+    <a href="02-monty-hall.html" class="btn btn-primary">Next: Monty Hall →</a>
+  </div>
+
+</div>
+
+<script>
+  const state = {
+    tests: [],
+    guessed: false
+  };
+
+  function fitsRule(a, b, c) {
+    return b > a && c > b;
+  }
+
+  function testPattern() {
+    if (state.guessed) return;
+
+    const n1 = parseFloat(document.getElementById('n1').value);
+    const n2 = parseFloat(document.getElementById('n2').value);
+    const n3 = parseFloat(document.getElementById('n3').value);
+
+    if (isNaN(n1) || isNaN(n2) || isNaN(n3)) {
+      showFeedback('test-feedback', 'Please enter values in all three number fields.', 'danger');
+      return;
+    }
+
+    const fits = fitsRule(n1, n2, n3);
+    const pattern = `${n1}, ${n2}, ${n3}`;
+    state.tests.push({ pattern, fits });
+
+    showFeedback('test-feedback',
+      fits ? `✓ Fits the rule` : `✗ Does not fit the rule`,
+      fits ? 'success' : 'danger'
+    );
+
+    updateLog();
+
+    // Clear inputs
+    ['n1','n2','n3'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('n1').focus();
+  }
+
+  function updateLog() {
+    const count = state.tests.length;
+    document.getElementById('log-card').style.display = 'block';
+    document.getElementById('log-count').textContent = count;
+    document.getElementById('test-count-badge').style.display = 'inline-block';
+    document.getElementById('test-count-badge').textContent = count + (count === 1 ? ' test' : ' tests');
+
+    const tbody = document.getElementById('log-body');
+    tbody.innerHTML = state.tests.map((t, i) => `
+      <tr class="${t.fits ? 'result-fits' : 'result-nope'}">
+        <td>${i + 1}</td>
+        <td><strong>${t.pattern}</strong></td>
+        <td>${t.fits ? '✓ Fits the rule' : '✗ Does not fit'}</td>
+      </tr>
+    `).join('');
+
+    if (count >= 3 && !state.guessed) {
+      document.getElementById('guess-section').style.display = 'block';
+    }
+  }
+
+  function submitGuess() {
+    if (state.guessed) return;
+    const guess = document.getElementById('rule-guess').value.trim().toLowerCase();
+    if (!guess) {
+      showFeedback('guess-feedback', 'Please type your guess first.', 'danger');
+      return;
+    }
+
+    const correct = /ascending|increasing|going up|each bigger|bigger than|larger than|grows|greater|in order|sequential|rise|higher/.test(guess);
+
+    if (correct) {
+      state.guessed = true;
+      const testWord = state.tests.length === 1 ? 'test' : 'tests';
+      showFeedback('guess-feedback',
+        `🎉 Correct! The rule was: any three ascending (increasing) numbers. You ran ${state.tests.length} ${testWord} before guessing.`,
+        'success'
+      );
+      document.getElementById('rule-guess').disabled = true;
+      document.querySelector('#guess-section .btn').disabled = true;
+      revealConcept();
+    } else {
+      showFeedback('guess-feedback',
+        `Not quite. That\'s not the rule — keep testing more patterns! Think about what all the fitting sequences have in common.`,
+        'danger'
+      );
+    }
+  }
+
+  function revealConcept() {
+    const el = document.getElementById('concept-reveal');
+    el.classList.add('show');
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function showFeedback(id, msg, type) {
+    const el = document.getElementById(id);
+    el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  }
+
+  // Allow Enter key to test pattern
+  ['n1','n2','n3'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') testPattern();
+    });
+  });
+  document.getElementById('rule-guess').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitGuess();
+  });
+</script>
+
+</body>
+</html>

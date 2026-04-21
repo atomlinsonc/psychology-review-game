@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leading Questions Study — Loftus &amp; Palmer</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .accident-text {
+      background: #f8f9ff;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 28px;
+      font-size: 1.05rem;
+      line-height: 1.9;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .timer-box {
+      text-align: center;
+      margin: 16px 0 8px;
+    }
+    .timer-label {
+      font-size: .85rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 4px;
+    }
+
+    .question-block {
+      margin-bottom: 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .question-block:last-child { border-bottom: none; }
+    .question-block label {
+      display: block;
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+    .question-block .q-note {
+      font-size: .82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .radio-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+    .radio-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: .95rem;
+      padding: 8px 16px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      transition: all .18s;
+    }
+    .radio-group label:hover { border-color: var(--primary); background: #f0f3ff; }
+    .radio-group input[type="radio"] { accent-color: var(--primary); }
+    .radio-group input[type="radio"]:checked + span { color: var(--primary); font-weight: 700; }
+
+    .slider-row { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--primary); }
+    .slider-val {
+      min-width: 36px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+    .slider-labels { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-top: 2px; }
+
+    .data-table-wrap { overflow-x: auto; margin-top: 16px; }
+
+    .group-badge {
+      display: inline-block;
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: .9rem;
+    }
+    .group-a { background: #dbeafe; color: #1e40af; }
+    .group-b { background: #fce7f3; color: #9d174d; }
+
+    .your-answer-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .your-answer-row .ya-label { font-weight: 600; color: var(--muted); font-size: .88rem; min-width: 100px; }
+
+    .verb-highlight {
+      font-weight: 800;
+      text-decoration: underline;
+      color: var(--accent);
+    }
+
+    .no-glass-note {
+      font-size: .82rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 8 of 31</div>
+  <h1>Leading Questions Study — Loftus &amp; Palmer</h1>
+  <div class="category">False Memory Experiments</div>
+</div>
+
+<div class="container">
+
+  <!-- PHASE 0: Instructions -->
+  <div class="phase active" id="phase-intro">
+    <div class="instructions">
+      <p><strong>Instructions:</strong> Read the following description of a car accident carefully. Then answer the questions below.</p>
+      <p>Pay attention to every detail — you will be asked specific questions about what you read.</p>
+    </div>
+    <div class="card">
+      <h2>Accident Description</h2>
+      <div class="accident-text">
+        Two cars are traveling on a two-lane highway. The first car slows to turn left. The second car, following closely, does not react in time. The two cars collide and come to a stop. Both drivers appear shaken but conscious. The front of the second car is damaged. The accident blocks one lane of traffic.
+      </div>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:14px;">Read carefully — you will be asked questions about this. The questions will appear automatically.</p>
+      <div class="timer-box">
+        <div class="timer-label">Continue in</div>
+        <div class="timer" id="read-timer">15</div>
+      </div>
+      <button class="btn btn-primary" id="continue-btn" style="display:none;margin-top:12px;" onclick="showQuestions()">Continue to Questions →</button>
+    </div>
+  </div>
+
+  <!-- PHASE 1: Questions -->
+  <div class="phase" id="phase-questions">
+    <div class="instructions">
+      <p><strong>Answer all three questions based on what you read. Answer honestly — don't go back and re-read.</strong></p>
+    </div>
+    <div class="card">
+      <h2>Eyewitness Questions</h2>
+
+      <!-- Q1: Speed -->
+      <div class="question-block">
+        <label for="speed-input" id="q1-label">1. Approximately how fast were the cars going when they <span class="verb-highlight" id="verb-word">hit</span> each other?</label>
+        <div style="display:flex;gap:12px;align-items:center;max-width:280px;">
+          <input type="number" id="speed-input" placeholder="e.g. 35" min="1" max="120" style="flex:1;" />
+          <span style="color:var(--muted);font-weight:600;">mph</span>
+        </div>
+      </div>
+
+      <!-- Q2: Broken glass -->
+      <div class="question-block">
+        <label>2. Did you notice any broken glass at the scene?</label>
+        <div class="radio-group" id="glass-options">
+          <label><input type="radio" name="glass" value="yes" /> <span>Yes</span></label>
+          <label><input type="radio" name="glass" value="no" /> <span>No</span></label>
+          <label><input type="radio" name="glass" value="notsure" /> <span>Not Sure</span></label>
+        </div>
+      </div>
+
+      <!-- Q3: Severity slider -->
+      <div class="question-block">
+        <label>3. How serious was the collision?</label>
+        <div class="slider-row">
+          <span style="font-size:.88rem;color:var(--muted);">Minor</span>
+          <input type="range" id="severity-slider" min="1" max="5" value="3" oninput="document.getElementById('severity-val').textContent=this.value" />
+          <span style="font-size:.88rem;color:var(--muted);">Severe</span>
+          <div class="slider-val" id="severity-val">3</div>
+        </div>
+        <div class="slider-labels"><span>1 – Minor fender bender</span><span>5 – Very serious</span></div>
+      </div>
+
+      <button class="btn btn-accent btn-lg" onclick="submitAnswers()">Submit Answers</button>
+      <div id="q-error" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- PHASE 2: Results -->
+  <div class="phase" id="phase-results">
+
+    <div class="card">
+      <h2>Your Group Revealed</h2>
+      <p style="color:var(--muted);margin-bottom:14px;">
+        You were randomly assigned to a group. The only difference between groups was <strong>one word</strong> in question 1.
+      </p>
+      <div id="group-reveal-text"></div>
+    </div>
+
+    <div class="card">
+      <h2>Your Answers</h2>
+      <div id="your-answers-display"></div>
+    </div>
+
+    <div class="card">
+      <h2>Simulated Class Data</h2>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:6px;">Based on Loftus &amp; Palmer's original 1974 findings and replications:</p>
+      <div class="data-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Group</th>
+              <th>Verb Used</th>
+              <th>Avg Speed Estimate</th>
+              <th>% Reported Broken Glass</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="group-badge group-a">Group A</span></td>
+              <td><strong>"smashed"</strong></td>
+              <td>40.8 mph</td>
+              <td>32%</td>
+            </tr>
+            <tr>
+              <td><span class="group-badge group-b">Group B</span></td>
+              <td><strong>"hit"</strong></td>
+              <td>31.8 mph</td>
+              <td>14%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="no-glass-note" style="margin-top:10px;">* Note: There was NO broken glass mentioned anywhere in the accident description.</p>
+    </div>
+
+    <div id="glass-memory-alert"></div>
+
+    <div class="concept-reveal show" id="concept-reveal">
+      <h3>Concept Revealed: The Misinformation Effect (Loftus &amp; Palmer, 1974)</h3>
+      <p><strong>The Misinformation Effect (Loftus &amp; Palmer, 1974)</strong> — The verb "smashed" causes people to estimate higher speeds AND later "remember" broken glass that was never there. A single word — embedded in a post-event question — can alter and contaminate the original memory. This is why eyewitness testimony is unreliable, and why police interview technique matters enormously in criminal cases.</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="07-drm-word-list.html" class="btn btn-outline">← Prev: DRM Word List</a>
+    <a href="09-childhood-memory.html" class="btn btn-primary">Next: Childhood Memory →</a>
+  </div>
+
+</div>
+
+<script>
+  // Randomly assign group
+  const group = Math.random() < 0.5 ? 'A' : 'B';
+  const verb  = group === 'A' ? 'smashed' : 'hit';
+
+  // Set verb in question
+  document.getElementById('verb-word').textContent = verb;
+
+  let readTimerInterval = null;
+
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // Start read timer on page load
+  window.addEventListener('DOMContentLoaded', () => {
+    let secs = 15;
+    const timerEl = document.getElementById('read-timer');
+    const btnEl   = document.getElementById('continue-btn');
+    readTimerInterval = setInterval(() => {
+      secs--;
+      timerEl.textContent = secs;
+      if (secs <= 10) btnEl.style.display = 'inline-block';
+      if (secs <= 0) {
+        clearInterval(readTimerInterval);
+        showQuestions();
+      }
+    }, 1000);
+  });
+
+  function showQuestions() {
+    clearInterval(readTimerInterval);
+    showPhase('phase-questions');
+  }
+
+  function submitAnswers() {
+    const speed = document.getElementById('speed-input').value.trim();
+    const glass = document.querySelector('input[name="glass"]:checked');
+    const severity = document.getElementById('severity-slider').value;
+
+    if (!speed || isNaN(Number(speed)) || Number(speed) <= 0) {
+      document.getElementById('q-error').innerHTML = '<div class="alert alert-danger">Please enter a speed estimate in mph.</div>';
+      return;
+    }
+    if (!glass) {
+      document.getElementById('q-error').innerHTML = '<div class="alert alert-danger">Please answer the broken glass question.</div>';
+      return;
+    }
+
+    document.getElementById('q-error').innerHTML = '';
+
+    // Build results
+    const groupBadge = group === 'A'
+      ? '<span class="group-badge group-a">Group A — "smashed"</span>'
+      : '<span class="group-badge group-b">Group B — "hit"</span>';
+
+    document.getElementById('group-reveal-text').innerHTML = `
+      <p style="font-size:1.05rem;">You were in <strong>${groupBadge}</strong></p>
+      <p style="color:var(--muted);font-size:.9rem;margin-top:10px;">
+        Your question asked how fast the cars were going when they <strong>"${verb}"</strong> each other.
+        Compare your speed estimate to the class averages in the table below.
+      </p>`;
+
+    const glassLabels = { yes: 'Yes', no: 'No', notsure: 'Not Sure' };
+    document.getElementById('your-answers-display').innerHTML = `
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="val">${speed} mph</div>
+          <div class="lbl">Your Speed Estimate</div>
+        </div>
+        <div class="stat-box">
+          <div class="val">${glassLabels[glass.value]}</div>
+          <div class="lbl">Broken Glass?</div>
+        </div>
+        <div class="stat-box">
+          <div class="val">${severity}/5</div>
+          <div class="lbl">Severity Rating</div>
+        </div>
+      </div>`;
+
+    // Glass alert
+    if (glass.value === 'yes') {
+      document.getElementById('glass-memory-alert').innerHTML = `
+        <div class="alert alert-warning" style="font-size:1rem;margin-bottom:16px;">
+          ⚠️ You reported seeing broken glass — but there was <strong>no broken glass</strong> mentioned anywhere in the description.
+          This is the misinformation effect in action: the wording of a question can create a false memory of details that were never there.
+        </div>`;
+    }
+
+    showPhase('phase-results');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Silent Instruction Challenge — Observational Learning</title>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .phase { display: none; }
+    .phase.active { display: block; }
+
+    .challenge-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 10px;
+    }
+
+    /* ── Color Sequence (Challenge 1) ── */
+    .color-btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .color-seq-btn {
+      width: 80px; height: 80px;
+      border-radius: 14px;
+      border: 4px solid transparent;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0,0,0,.4);
+      position: relative;
+      box-shadow: 0 3px 8px rgba(0,0,0,.15);
+    }
+    .color-seq-btn:hover:not(:disabled) { transform: translateY(-3px) scale(1.05); box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+    .color-seq-btn:disabled { cursor: default; }
+    .color-seq-btn.lit { filter: brightness(1.3); border-color: #fff; box-shadow: 0 0 20px rgba(255,255,255,.5); transform: scale(1.1); }
+    .color-seq-btn .order-badge {
+      position: absolute;
+      top: -8px; right: -8px;
+      background: #fff;
+      color: var(--primary);
+      font-size: .75rem;
+      font-weight: 800;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,.2);
+    }
+    .color-seq-btn.correct-pick { border-color: var(--success); box-shadow: 0 0 0 3px var(--success); }
+    .color-seq-btn.wrong-pick   { border-color: var(--accent);  box-shadow: 0 0 0 3px var(--accent); animation: shake .3s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+    /* ── Shape Grid (Challenge 2) ── */
+    .shape-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      max-width: 340px;
+      margin: 20px auto;
+    }
+    .shape-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 3px solid var(--border);
+      background: var(--card-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.4rem;
+      cursor: pointer;
+      transition: all .18s;
+      position: relative;
+    }
+    .shape-cell:hover:not(.disabled) { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.1); }
+    .shape-cell.hidden-shape { background: #eef2ff; color: transparent; }
+    .shape-cell.lit-shape { background: #fff9e6; border-color: var(--warning); transform: scale(1.08); }
+    .shape-cell.disabled { cursor: default; }
+    .shape-cell .seq-num {
+      position: absolute;
+      top: 4px; right: 6px;
+      font-size: .7rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .shape-cell.clicked-shape .seq-num { color: var(--primary); }
+    .shape-cell.correct-shape { background: #d4edda; border-color: var(--success); }
+    .shape-cell.wrong-shape   { background: #f8d7da; border-color: var(--accent); }
+
+    /* ── Symbol Grid (Challenge 3) ── */
+    .symbol-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      max-width: 380px;
+      margin: 20px auto;
+    }
+    .symbol-cell {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      border: 3px solid var(--border);
+      background: #f8f9ff;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: transparent;
+      position: relative;
+    }
+    .symbol-cell:hover:not(.sym-disabled) { border-color: var(--primary); background: #eef2ff; }
+    .symbol-cell.sym-lit { background: var(--primary); border-color: var(--primary); color: #fff; transform: scale(1.08); }
+    .symbol-cell.sym-clicked { color: var(--primary); background: #eef2ff; border-color: var(--primary); }
+    .symbol-cell.sym-correct { background: #d4edda; border-color: var(--success); color: var(--success); }
+    .symbol-cell.sym-wrong   { background: #f8d7da; border-color: var(--accent);  color: var(--accent); }
+    .symbol-cell.sym-disabled { cursor: default; }
+    .symbol-cell .sym-order {
+      position: absolute;
+      top: 3px; right: 5px;
+      font-size: .65rem;
+      font-weight: 800;
+    }
+
+    /* ── Shared ── */
+    .watch-status {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 10px 0;
+      min-height: 1.6em;
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+    .score-pill.good { background: #d4edda; color: #155724; }
+    .score-pill.ok   { background: #fff3cd; color: #856404; }
+    .score-pill.bad  { background: #f8d7da; color: #721c24; }
+
+    .feedback-line {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin: 12px 0;
+      font-size: .95rem;
+    }
+    .feedback-line.ok   { background: #d4edda; color: #155724; }
+    .feedback-line.info { background: #d1ecf1; color: #0c5460; }
+    .feedback-line.bad  { background: #f8d7da; color: #721c24; }
+
+    .overall-score {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+      margin: 12px 0;
+    }
+
+    .reflect-box {
+      background: #f8f9ff;
+      border-left: 4px solid var(--primary);
+      border-radius: 0 10px 10px 0;
+      padding: 18px 20px;
+      margin: 16px 0;
+    }
+    .reflect-box h4 { color: var(--primary); margin-bottom: 10px; }
+    .reflect-box ul { padding-left: 20px; color: var(--muted); font-size: .92rem; line-height: 2; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .result-tile {
+      background: var(--light-bg);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .result-tile .val { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    .result-tile .lbl { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <a href="../index.html">← All Activities</a>
+  <span class="nav-title">AP Psychology Review</span>
+</div>
+
+<div class="activity-header">
+  <div class="activity-number">Activity 17 of 31</div>
+  <h1>Silent Instruction Challenge</h1>
+  <div class="category">Operant &amp; Classical Conditioning · Observational Learning</div>
+</div>
+
+<div class="container">
+
+  <!-- ═══════════ INTRO ═══════════ -->
+  <div id="phase-intro" class="phase active">
+    <div class="card">
+      <div class="instructions">
+        <p><strong>Learn by watching. No instructions given.</strong></p>
+        <p>In each challenge, a "model" will perform a sequence of steps. Watch carefully — then reproduce the exact sequence from memory. No verbal instructions, no hints. Pure observational learning.</p>
+      </div>
+      <div style="display:grid;gap:12px;margin:16px 0;">
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--primary);">
+          <strong>Challenge 1 — Color Sequence</strong><br>
+          <span style="color:var(--muted);font-size:.9rem;">5 colored buttons light up in order. Reproduce the sequence.</span>
+        </div>
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--primary);">
+          <strong>Challenge 2 — Shape Drawing Order</strong><br>
+          <span style="color:var(--muted);font-size:.9rem;">6 shapes appear on a grid in sequence. Click them in the order they appeared.</span>
+        </div>
+        <div style="padding:14px;background:#f8f9ff;border-radius:8px;border-left:4px solid var(--primary);">
+          <strong>Challenge 3 — Symbol Pattern</strong><br>
+          <span style="color:var(--muted);font-size:.9rem;">5 cells in a 4×4 grid light up in sequence. Reproduce the exact order.</span>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg" onclick="startChallenge1()">Begin Challenge 1 →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ CHALLENGE 1 — Color Sequence ═══════════ -->
+  <div id="phase-c1" class="phase">
+    <div class="card">
+      <div class="challenge-badge">Challenge 1 of 3</div>
+      <h2>Color Sequence</h2>
+
+      <div id="c1-watch">
+        <div class="instructions"><p>Watch the sequence carefully. The buttons will light up one at a time.</p></div>
+        <div class="watch-status" id="c1-watch-status">Ready to watch?</div>
+        <div class="color-btn-row" id="c1-watch-row"></div>
+        <div style="text-align:center;">
+          <button class="btn btn-primary" onclick="runC1Watch()">Watch Sequence</button>
+        </div>
+      </div>
+
+      <div id="c1-recall" style="display:none;">
+        <div class="instructions"><p>Now click the buttons in the exact order they lit up.</p></div>
+        <div class="watch-status" id="c1-recall-status">Clicks remaining: <span id="c1-left">5</span></div>
+        <div class="color-btn-row" id="c1-recall-row"></div>
+        <div id="c1-feedback" style="display:none;"></div>
+        <div class="btn-row" id="c1-next-row" style="display:none;">
+          <button class="btn btn-primary" onclick="startChallenge2()">Next Challenge →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ CHALLENGE 2 — Shape Drawing Order ═══════════ -->
+  <div id="phase-c2" class="phase">
+    <div class="card">
+      <div class="challenge-badge">Challenge 2 of 3</div>
+      <h2>Shape Drawing Order</h2>
+
+      <div id="c2-watch">
+        <div class="instructions"><p>6 shapes will appear on the grid one at a time (they stay visible). Remember the order they appeared in.</p></div>
+        <div class="watch-status" id="c2-watch-status">Ready?</div>
+        <div class="shape-grid" id="c2-watch-grid"></div>
+        <div style="text-align:center;">
+          <button class="btn btn-primary" id="c2-watch-btn" onclick="runC2Watch()">Watch Sequence</button>
+        </div>
+      </div>
+
+      <div id="c2-recall" style="display:none;">
+        <div class="instructions"><p>Click the shapes in the order they appeared (1 = first).</p></div>
+        <div class="watch-status" id="c2-recall-status">Clicks remaining: <span id="c2-left">6</span></div>
+        <div class="shape-grid" id="c2-recall-grid"></div>
+        <div id="c2-feedback" style="display:none;"></div>
+        <div class="btn-row" id="c2-next-row" style="display:none;">
+          <button class="btn btn-primary" onclick="startChallenge3()">Next Challenge →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ CHALLENGE 3 — Symbol Pattern ═══════════ -->
+  <div id="phase-c3" class="phase">
+    <div class="card">
+      <div class="challenge-badge">Challenge 3 of 3</div>
+      <h2>Symbol Pattern</h2>
+
+      <div id="c3-watch">
+        <div class="instructions"><p>5 cells in the 4×4 grid will light up one at a time. Remember the sequence.</p></div>
+        <div class="watch-status" id="c3-watch-status">Ready?</div>
+        <div class="symbol-grid" id="c3-watch-grid"></div>
+        <div style="text-align:center;margin-top:8px;">
+          <button class="btn btn-primary" id="c3-watch-btn" onclick="runC3Watch()">Watch Sequence</button>
+        </div>
+      </div>
+
+      <div id="c3-recall" style="display:none;">
+        <div class="instructions"><p>Click the cells in the exact order they lit up.</p></div>
+        <div class="watch-status" id="c3-recall-status">Clicks remaining: <span id="c3-left">5</span></div>
+        <div class="symbol-grid" id="c3-recall-grid"></div>
+        <div id="c3-feedback" style="display:none;"></div>
+        <div class="btn-row" id="c3-next-row" style="display:none;">
+          <button class="btn btn-primary" onclick="showResults()">See Results →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ RESULTS ═══════════ -->
+  <div id="phase-results" class="phase">
+    <div class="card">
+      <h2>Your Observational Learning Results</h2>
+      <div class="overall-score" id="overall-score">—</div>
+      <p style="text-align:center;color:var(--muted);margin-bottom:20px;">total points across 3 challenges</p>
+
+      <div class="results-grid">
+        <div class="result-tile">
+          <div class="val" id="r-c1">—</div>
+          <div class="lbl">Color Sequence<br>/5</div>
+        </div>
+        <div class="result-tile">
+          <div class="val" id="r-c2">—</div>
+          <div class="lbl">Shape Order<br>/6</div>
+        </div>
+        <div class="result-tile">
+          <div class="val" id="r-c3">—</div>
+          <div class="lbl">Symbol Pattern<br>/5</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="reflect-box">
+        <h4>Reflection Questions</h4>
+        <ul>
+          <li>Did you find it harder to learn without verbal instructions?</li>
+          <li>What strategies did you use to remember the sequences?</li>
+          <li>Did your performance improve across the three challenges — evidence of observational learning improving with practice?</li>
+          <li>How is this similar to how children learn by watching adults?</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin:20px 0;">
+      <button class="btn btn-accent" onclick="revealConcept()">Reveal Psychology Concept</button>
+    </div>
+
+    <div class="concept-reveal" id="concept-reveal">
+      <h3>Observational Learning — Bandura's Social Learning Theory</h3>
+      <p>You just learned entirely through observation — no direct instruction, no trial and error, no reinforcement of your own behavior. Albert Bandura demonstrated this with his famous <strong>Bobo Doll experiments</strong>: children who watched an adult be aggressive toward a doll reproduced those behaviors precisely — even behaviors they had never been reinforced for. Observational learning requires four components: <strong>Attention</strong> (watching the model), <strong>Retention</strong> (storing the sequence), <strong>Reproduction</strong> (recreating the behavior), and <strong>Motivation</strong> (reason to perform it).</p>
+    </div>
+  </div>
+
+  <div class="activity-nav">
+    <a href="16-operant-conditioning.html" class="btn btn-outline">← Activity 16</a>
+    <span style="color:var(--muted);font-size:.85rem;">Activity 17 of 31</span>
+    <a href="../activities/18-blind-spot.html" class="btn btn-outline">Activity 18 →</a>
+  </div>
+
+</div>
+
+<script>
+  // ─── Utilities ──────────────────────────────────────────────────────────
+  function showPhase(id) {
+    document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const scores = { c1: 0, c2: 0, c3: 0 };
+
+  // ═══════════════════ CHALLENGE 1 — Color Sequence ═══════════════════
+  const C1_COLORS = [
+    { bg: '#e84545', label: 'Red' },
+    { bg: '#2c3e6b', label: 'Navy' },
+    { bg: '#27ae60', label: 'Green' },
+    { bg: '#f39c12', label: 'Orange' },
+    { bg: '#9b59b6', label: 'Purple' },
+  ];
+  let c1Sequence = [];
+  let c1UserClicks = [];
+  let c1Answering = false;
+
+  function startChallenge1() {
+    showPhase('phase-c1');
+    // Build watch row
+    const row = document.getElementById('c1-watch-row');
+    row.innerHTML = '';
+    C1_COLORS.forEach((c, i) => {
+      const btn = document.createElement('div');
+      btn.className = 'color-seq-btn';
+      btn.style.background = c.bg;
+      btn.dataset.idx = i;
+      row.appendChild(btn);
+    });
+    // Pick sequence: all 5 in random order
+    c1Sequence = shuffle([0,1,2,3,4]);
+  }
+
+  function runC1Watch() {
+    document.querySelector('#c1-watch button').disabled = true;
+    document.getElementById('c1-watch-status').textContent = 'Watch carefully…';
+    const cells = document.querySelectorAll('#c1-watch-row .color-seq-btn');
+    let step = 0;
+
+    function lightNext() {
+      if (step > 0) cells[c1Sequence[step-1]].classList.remove('lit');
+      if (step < c1Sequence.length) {
+        cells[c1Sequence[step]].classList.add('lit');
+        step++;
+        setTimeout(lightNext, 800);
+      } else {
+        setTimeout(() => {
+          cells[c1Sequence[step-1]].classList.remove('lit');
+          document.getElementById('c1-watch-status').textContent = 'Sequence complete!';
+          setTimeout(() => {
+            document.getElementById('c1-watch').style.display = 'none';
+            document.getElementById('c1-recall').style.display = 'block';
+            buildC1Recall();
+          }, 400);
+        }, 500);
+      }
+    }
+    setTimeout(lightNext, 600);
+  }
+
+  function buildC1Recall() {
+    const row = document.getElementById('c1-recall-row');
+    row.innerHTML = '';
+    C1_COLORS.forEach((c, i) => {
+      const btn = document.createElement('div');
+      btn.className = 'color-seq-btn';
+      btn.style.background = c.bg;
+      btn.dataset.idx = i;
+      btn.onclick = () => c1Click(i, btn);
+      row.appendChild(btn);
+    });
+    c1UserClicks = [];
+    c1Answering = true;
+  }
+
+  function c1Click(idx, el) {
+    if (!c1Answering) return;
+    if (c1UserClicks.includes(idx)) return;
+    c1UserClicks.push(idx);
+    const num = c1UserClicks.length;
+    const badge = document.createElement('span');
+    badge.className = 'order-badge';
+    badge.textContent = num;
+    el.appendChild(badge);
+    el.onclick = null;
+    document.getElementById('c1-left').textContent = 5 - num;
+
+    if (num === 5) {
+      c1Answering = false;
+      let correct = 0;
+      c1UserClicks.forEach((clicked, i) => {
+        const cell = document.querySelector(`#c1-recall-row .color-seq-btn[data-idx="${clicked}"]`);
+        if (clicked === c1Sequence[i]) { correct++; cell.classList.add('correct-pick'); }
+        else cell.classList.add('wrong-pick');
+      });
+      scores.c1 = correct;
+      const fb = document.getElementById('c1-feedback');
+      fb.style.display = 'block';
+      fb.className = `feedback-line ${correct >= 4 ? 'ok' : correct >= 2 ? 'info' : 'bad'}`;
+      fb.innerHTML = `<strong>${correct}/5</strong> positions correct. ${correct === 5 ? 'Perfect observation!' : correct >= 3 ? 'Good visual memory!' : 'Hard to retain sequences without verbal labels — classic observational learning challenge.'}`;
+      document.getElementById('c1-next-row').style.display = 'flex';
+    }
+  }
+
+  // ═══════════════════ CHALLENGE 2 — Shape Drawing Order ══════════════
+  const C2_SHAPES = ['🔴','🟦','⭐','🔺','🟢','💎'];
+  let c2Sequence = [];
+  let c2Clicked = [];
+  let c2Answering = false;
+
+  function startChallenge2() {
+    showPhase('phase-c2');
+    c2Sequence = shuffle([0,1,2,3,4,5]);
+
+    // Build watch grid — shapes hidden initially
+    const grid = document.getElementById('c2-watch-grid');
+    grid.innerHTML = '';
+    C2_SHAPES.forEach((s, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'shape-cell hidden-shape';
+      cell.dataset.idx = i;
+      cell.textContent = s;
+      grid.appendChild(cell);
+    });
+  }
+
+  function runC2Watch() {
+    document.getElementById('c2-watch-btn').disabled = true;
+    document.getElementById('c2-watch-status').textContent = 'Watch the order shapes appear…';
+    const cells = document.querySelectorAll('#c2-watch-grid .shape-cell');
+    let step = 0;
+
+    function revealNext() {
+      if (step > 0) cells[c2Sequence[step-1]].classList.remove('lit-shape');
+      if (step < c2Sequence.length) {
+        const cell = cells[c2Sequence[step]];
+        cell.classList.remove('hidden-shape');
+        cell.classList.add('lit-shape');
+        // Add sequence number
+        const num = document.createElement('span');
+        num.className = 'seq-num';
+        num.textContent = step + 1;
+        cell.appendChild(num);
+        step++;
+        setTimeout(revealNext, 800);
+      } else {
+        setTimeout(() => {
+          cells[c2Sequence[step-1]].classList.remove('lit-shape');
+          document.getElementById('c2-watch-status').textContent = 'All shapes appeared!';
+          // Remove numbers for recall
+          setTimeout(() => {
+            document.querySelectorAll('#c2-watch-grid .seq-num').forEach(n => n.remove());
+            document.getElementById('c2-watch').style.display = 'none';
+            document.getElementById('c2-recall').style.display = 'block';
+            buildC2Recall();
+          }, 600);
+        }, 400);
+      }
+    }
+    setTimeout(revealNext, 500);
+  }
+
+  function buildC2Recall() {
+    const grid = document.getElementById('c2-recall-grid');
+    grid.innerHTML = '';
+    C2_SHAPES.forEach((s, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'shape-cell';
+      cell.dataset.idx = i;
+      cell.textContent = s;
+      cell.onclick = () => c2Click(i, cell);
+      grid.appendChild(cell);
+    });
+    c2Clicked = [];
+    c2Answering = true;
+  }
+
+  function c2Click(idx, el) {
+    if (!c2Answering) return;
+    if (c2Clicked.includes(idx)) return;
+    c2Clicked.push(idx);
+    const num = c2Clicked.length;
+    const badge = document.createElement('span');
+    badge.className = 'seq-num';
+    badge.textContent = num;
+    el.appendChild(badge);
+    el.classList.add('clicked-shape');
+    el.onclick = null;
+    document.getElementById('c2-left').textContent = 6 - num;
+
+    if (num === 6) {
+      c2Answering = false;
+      let correct = 0;
+      c2Clicked.forEach((clicked, i) => {
+        const cell = document.querySelector(`#c2-recall-grid .shape-cell[data-idx="${clicked}"]`);
+        if (clicked === c2Sequence[i]) { correct++; cell.classList.add('correct-shape'); }
+        else cell.classList.add('wrong-shape');
+      });
+      scores.c2 = correct;
+      const fb = document.getElementById('c2-feedback');
+      fb.style.display = 'block';
+      fb.className = `feedback-line ${correct >= 5 ? 'ok' : correct >= 3 ? 'info' : 'bad'}`;
+      fb.innerHTML = `<strong>${correct}/6</strong> positions correct. ${correct === 6 ? 'Excellent retention!' : correct >= 4 ? 'Strong observation skills!' : 'Ordering abstract shapes without labels is genuinely difficult.'}`;
+      document.getElementById('c2-next-row').style.display = 'flex';
+    }
+  }
+
+  // ═══════════════════ CHALLENGE 3 — Symbol Pattern ════════════════════
+  const C3_SYMBOLS = ['★','◆','●','▲','■','○','◇','▼','✦','◉','⬟','✿','⬡','◎','⬢','✦'];
+  let c3Sequence = [];
+  let c3Clicked = [];
+  let c3Answering = false;
+
+  function startChallenge3() {
+    showPhase('phase-c3');
+    // Pick 5 random cells from 16
+    const allCells = Array.from({length:16}, (_,i)=>i);
+    c3Sequence = shuffle(allCells).slice(0, 5);
+
+    const grid = document.getElementById('c3-watch-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'symbol-cell sym-disabled';
+      cell.dataset.idx = i;
+      cell.textContent = C3_SYMBOLS[i] || '●';
+      cell.style.color = 'transparent';
+      grid.appendChild(cell);
+    }
+  }
+
+  function runC3Watch() {
+    document.getElementById('c3-watch-btn').disabled = true;
+    document.getElementById('c3-watch-status').textContent = 'Watch the sequence…';
+    const cells = document.querySelectorAll('#c3-watch-grid .symbol-cell');
+    let step = 0;
+
+    function lightNext() {
+      if (step > 0) cells[c3Sequence[step-1]].classList.remove('sym-lit');
+      if (step < c3Sequence.length) {
+        cells[c3Sequence[step]].classList.add('sym-lit');
+        step++;
+        setTimeout(lightNext, 700);
+      } else {
+        setTimeout(() => {
+          cells[c3Sequence[step-1]].classList.remove('sym-lit');
+          document.getElementById('c3-watch-status').textContent = 'Sequence complete!';
+          setTimeout(() => {
+            document.getElementById('c3-watch').style.display = 'none';
+            document.getElementById('c3-recall').style.display = 'block';
+            buildC3Recall();
+          }, 400);
+        }, 400);
+      }
+    }
+    setTimeout(lightNext, 500);
+  }
+
+  function buildC3Recall() {
+    const grid = document.getElementById('c3-recall-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'symbol-cell';
+      cell.dataset.idx = i;
+      cell.onclick = () => c3Click(i, cell);
+      grid.appendChild(cell);
+    }
+    c3Clicked = [];
+    c3Answering = true;
+  }
+
+  function c3Click(idx, el) {
+    if (!c3Answering) return;
+    if (c3Clicked.includes(idx)) return;
+    c3Clicked.push(idx);
+    const num = c3Clicked.length;
+    el.classList.add('sym-clicked');
+    el.textContent = num;
+    const badge = document.createElement('span');
+    badge.className = 'sym-order';
+    el.onclick = null;
+    document.getElementById('c3-left').textContent = 5 - num;
+
+    if (num === 5) {
+      c3Answering = false;
+      let correct = 0;
+      c3Clicked.forEach((clicked, i) => {
+        const cell = document.querySelector(`#c3-recall-grid .symbol-cell[data-idx="${clicked}"]`);
+        if (clicked === c3Sequence[i]) { correct++; cell.classList.add('sym-correct'); cell.classList.remove('sym-clicked'); }
+        else { cell.classList.add('sym-wrong'); cell.classList.remove('sym-clicked'); }
+      });
+      scores.c3 = correct;
+      const fb = document.getElementById('c3-feedback');
+      fb.style.display = 'block';
+      fb.className = `feedback-line ${correct >= 4 ? 'ok' : correct >= 2 ? 'info' : 'bad'}`;
+      fb.innerHTML = `<strong>${correct}/5</strong> positions correct. ${correct === 5 ? 'Perfect spatial memory!' : correct >= 3 ? 'Good visual-spatial retention!' : 'Grid patterns without labels are especially hard to retain — even with attention.'}`;
+      document.getElementById('c3-next-row').style.display = 'flex';
+    }
+  }
+
+  // ═══════════════════ RESULTS ════════════════════════════════════════
+  function showResults() {
+    showPhase('phase-results');
+    const total = scores.c1 + scores.c2 + scores.c3;
+    const max = 16;
+    document.getElementById('overall-score').textContent = `${total}/${max}`;
+    document.getElementById('r-c1').textContent = `${scores.c1}/5`;
+    document.getElementById('r-c2').textContent = `${scores.c2}/6`;
+    document.getElementById('r-c3').textContent = `${scores.c3}/5`;
+  }
+
+  function revealConcept() {
+    document.getElementById('concept-reveal').classList.add('show');
+    event.target.style.display = 'none';
+  }
+</script>
+</body>
+</html>
